@@ -96,16 +96,20 @@ command('Lf', 'FloatermNew lf', {}, 'lf')
 -- *** Copilot Chat ***
 --
 
-local copilotchat = require("CopilotChat")
+--local copilotchat = require("CopilotChat")
+
+-- these two lines below where already commented out when copilochat was disabled.
 --local copilotchat_actions = require("CopilotChat.actions")
 --local copilotchat_telescope = require("CopilotChat.integrations.telescope")
 
+--[[
 command('CopilotChatWithBuffer', (function()
   local input = vim.fn.input("Quick Chat: ")
   if input ~= "" then
     copilotchat.ask(input, { selection = require("CopilotChat.select").buffer })
   end
 end), {}, "Copilot: Chat with current Buffer")
+]]
 
 -- Show help actions with telescope
 --[[

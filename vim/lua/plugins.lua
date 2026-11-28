@@ -129,6 +129,7 @@ vim.g.floaterm_autohide = 1
 require("bookmarks").setup({})
 
 -- Copilot
+--[[
 require('copilot').setup({
   -- disable copilot.lua suggestions and panel modules, as they can interfere
   -- with completions properly appearing in copilot-cmp.
@@ -183,6 +184,19 @@ require("CopilotChat").setup {
     },
   },
 }
+]]
+
+--[[
+-- Avante (Cursor-like AI features)
+require('avante').setup({
+  provider = 'copilot',
+  providers = {
+    copilot = {
+      model = 'claude-sonnet-4.6',
+    },
+  },
+})
+]]
 
 -- Hop
 require('hop').setup{
