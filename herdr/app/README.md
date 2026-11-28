@@ -12,6 +12,58 @@ On Windows, `install.ps1` installs `core/config_wsl.toml` as
 override; `core/config.toml` is an empty starter if you want to keep that path
 under version control.
 
+### Follow the WSL working directory in new tabs
+
+Launching `wsl.exe` as the Windows Core shell starts Linux terminals, but in
+this setup new tabs kept starting in `/mnt/c/Users/francesco` instead of the
+directory selected with `cd` inside WSL. Connect WSL as a Herdr machine so a
+Linux Core owns the terminals and tracks their Linux working directories.
+The Windows desktop app can still display them; no SSH server is needed.
+
+Install Core **inside a WSL terminal**:
+
+```sh
+curl -fsSL https://releases.herdr.dev/core/install.sh | sh
+```
+
+Open a new WSL terminal and verify the installation:
+
+```sh
+hc --version
+```
+
+Then run these commands in **Windows PowerShell 7** to connect the default
+WSL distribution and create a space on it:
+
+```powershell
+hc machine add --via 'wsl.exe -e sh -c' --name wsl
+herdr-app do space.new --machine wsl --folder /home/francesco
+```
+
+To select a particular distribution, use
+`--via 'wsl.exe -d Ubuntu -e sh -c'`, replacing `Ubuntu` with its name.
+The Windows Herdr installer normally installs Windows Core too. If PowerShell
+cannot find `hc`, open a fresh PowerShell window to pick up the updated PATH.
+
+In the new WSL-backed space, run `cd ~/dotfiles`, press Ctrl+Shift+T, and
+check `pwd` in the new tab. It should report `/home/francesco/dotfiles`.
+New tabs inherit the focused terminal's directory; with split panes, focus
+the pane whose directory you want first. This setup was confirmed working.
+
+Existing Windows-backed spaces keep their original terminals. The
+`core/config_wsl.toml` shell setting only applies to Windows Core; it does not
+configure the Linux Core inside WSL. No keybinding change is needed, and
+adding `--cd ~` to the Windows shell command would only set a startup
+directory rather than follow later directory changes.
+
+Sources:
+
+- [Core installation](https://github.com/herdrdev/herdr-core#install)
+- [Connect a WSL distribution without SSH](https://github.com/herdrdev/herdr-core/blob/master/docs/machines.md#use-another-way-in)
+- [Create a space on a machine](https://github.com/herdrdev/herdr-app/blob/master/docs/commands.md#spacenew)
+- [New tabs inherit the focused terminal's folder](https://github.com/herdrdev/herdr-app/blob/master/docs/commands.md#tabnew)
+- [Windows app installation and bundled Core](https://github.com/herdrdev/herdr-app#windows)
+
 ## Herdr desktop app
 
 The app's home is normally `%USERPROFILE%\.config\herdr-app` on Windows and
