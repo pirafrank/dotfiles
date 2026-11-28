@@ -1,1 +1,17 @@
-{ "version": 1, "packages": [] }
+{
+  "version": 1,
+  "packages": [
+    "npm:@cortexkit/pi-antigravity-auth@2.1.0",
+    "npm:@companion-ai/feynman@0.5.62",
+    "npm:pi-web-access@0.46.0",
+    "npm:@andrewjacop/pi-herdr@0.4.0",
+    "npm:pi-add-dir@1.3.1",
+    "npm:@juanibiapina/pi-powerbar@0.16.0",
+    "npm:@rahularya01/pi-cursor@1.4.39",
+    "npm:@schovest/pi-goal@0.2.1",
+    "npm:pi-alibaba-models@1.1.1",
+    "npm:pi-model-auto@0.3.0",
+    "npm:pi-provider-litellm@3.4.0",
+    "npm:@steveimm/pi-change-dir@0.2.0"
+  ]
+}
