@@ -1,0 +1,76 @@
+# checkhealth config for the MSYS2 zsh environment (Windows/msys2/setup.sh + zshrc)
+# https://github.com/pirafrank/checkhealth
+#
+# Run from an MSYS2 UCRT64 terminal, using zsh so aliases/functions resolve:
+#   checkhealth -c "$DOTFILES/Windows/msys2/config.yaml" -s zsh
+# Must be run from the UCRT64 shell (/ucrt64/bin on PATH, USERPROFILE set).
+
+commands:
+  # pacman packages (MSYS)
+  - zsh
+  - git
+  - curl
+  - man
+  - vim
+  - tmux
+  - git-crypt
+  # pacman packages (UCRT64, installed by setup.sh)
+  - bat
+  - zoxide
+  - fzf
+  - fd
+  - ag
+  - nvim
+  # Scoop only (not in MSYS2 repos)
+  - lazygit
+  # Windows interop (open/clip aliases)
+  - explorer.exe
+  - clip.exe
+
+aliases:
+  # always defined by zshrc
+  - l
+  - lr
+  - lt
+  - h
+  - grep
+  - mmv
+  - nv
+  - epoch
+  - today
+  - now
+  - myip
+  - py
+  - py3
+  - serve
+  - pip
+  - open
+  - clip
+  - gg
+  - gitc
+  - lg
+  - gwb
+  - gwr
+  - gwl
+  - gwp
+  - gwre
+  - main
+  - work
+  - tm_kill
+  # defined only when the tool is installed
+  - cat           # bat
+  - fp            # fzf + bat
+
+functions:
+  # defined in zshrc
+  - gwa
+  - gwj
+  - mkcd
+  - dotup
+  # provided by zoxide init
+  - z
+  - zi
+  # provided by powerlevel10k (~/powerlevel10k, ~/.p10k.zsh)
+  - p10k
+  # provided by compinit
+  - compdef
