@@ -68,7 +68,7 @@
   ],
   "defaultProvider": "pi-router",
   "defaultModel": "auto",
-  "lastChangelogVersion": "1.6.0",
+  "lastChangelogVersion": "1.7.0",
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-web-access@0.27.0\",\"scope\":\"user\"}": "0.27.0",
     "{\"source\":\"npm:@andrewjacop/pi-herdr@0.4.0\",\"scope\":\"user\"}": "0.4.0",
@@ -168,7 +168,6 @@
     "cursor/composer-2.5",
     "alibaba-plan/qwen3.8-flash",
     "alibaba-plan/deepseek-v4-pro",
-    "alibaba-plan/qwen4-max-preview",
     "alibaba-plan/deepseek-v4.1-flash-1017",
     "alibaba-plan/glm-5.3",
     "github-copilot/gemini-4-carbon",
@@ -180,16 +179,17 @@
     "opencode/qwen3.8-flash",
     "opencode/claude-fable-5-2",
     "opencode/deepseek-v4.1-flash",
-    "opencode/minimax-m3.1-flash-free",
     "opencode/nemotron-3.5-lightning-free",
     "opencode/deepseek-v4.1-flash-free",
-    "opencode/longcat-2.5-free",
     "pi-router/auto",
     "alibaba-plan/auto",
     "cursor/gemini-4-neon",
     "litellm/claude-sonnet",
     "litellm/claude-haiku",
     "litellm/claude-opus",
-    "litellm/qwen38-27b"
+    "litellm/qwen38-27b",
+    "litellm/gemma4-26b",
+    "litellm/llama3-8b",
+    "alibaba-plan/qwen4-max"
   ]
 }
