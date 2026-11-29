@@ -90,8 +90,6 @@ commands:
   - gopls
   - wasmtime
   - wasmer
-  - serverless
-  - terraform
   - cargo-binstall
   - cargo-add
   - cargo-install-update
@@ -101,6 +99,13 @@ commands:
   - cargo-get
   - cargo-semver-checks
   - cargo-outdated
+  # cloud and deployment tools
+  - aws
+  - az
+  - wrangler
+  - vercel
+  - serverless
+  - terraform
   # Additional development tools
   - docker
   - kubectl
