@@ -23,6 +23,22 @@ commands:
   - nvim
   # Scoop only (not in MSYS2 repos)
   - lazygit
+  - eza
+  # AI tools (inherited Windows PATH)
+  - rg
+  - gh
+  - just
+  # Runtimes used by aliases and AI tools
+  - python
+  - python3
+  - node
+  - npm
+  # AI tools
+  - rtk
+  - codex
+  - claude
+  - pi
+  - agy
   # Windows interop (open/clip aliases)
   - explorer.exe
   - clip.exe
@@ -45,10 +61,12 @@ aliases:
   - serve
   - pip
   - open
+  - g            # git
   - clip
   - gg
   - gitc
   - lg
+  - j            # just
   - gwb
   - gwr
   - gwl

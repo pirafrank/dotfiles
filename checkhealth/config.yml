@@ -5,6 +5,7 @@ commands:
   - fzf
   - git
   - lazygit
+  - eza
   - rg
   - fd
   - batcat
@@ -19,6 +20,12 @@ commands:
   - just
   - ctags
   - xclip
+  # AI tools
+  - rtk
+  - codex
+  - claude
+  - pi
+  - agy
   # editors
   - vim
   - nvim
@@ -115,6 +122,7 @@ aliases:
   - j
   - k
   - dk
+  - g
   - gg
   - gwb
   - gwr
@@ -131,6 +139,9 @@ aliases:
   - elt
   - etree
 functions:
+  # zoxide navigation
+  - z
+  - zi
   - nvm
   - gwa
   - gwj
