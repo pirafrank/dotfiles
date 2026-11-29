@@ -70,6 +70,8 @@
     "ctrl-shift-v": "terminal.paste",
     "ctrl-shift-f": "terminal.search",
     "ctrl-v": "terminal.paste_image",
+    "ctrl-shift-right": "tab.next",
+    "ctrl-shift-left": "tab.prev",
     "ctrl-insert": "terminal.copy",
     "shift-insert": "terminal.paste"
   }
