@@ -118,6 +118,31 @@ other machine-specific configuration outside this public repository; when a
 project needs `.pi/mcp.json`, use an untracked symlink to a private file so the
 configuration can be selected per machine without committing it.
 
+### Amazon Bedrock
+
+Pi's built-in `amazon-bedrock` provider supports bearer-token authentication via
+`/login` → **Amazon Bedrock** → **Bearer token** without requiring IAM access
+keys or a custom provider.
+
+Because `/login` only prompts for the bearer token, Pi falls back to each
+catalog model's default endpoint region (`eu-central-1` for `eu.*` profiles,
+`us-east-1` for `global.*` profiles) when `AWS_REGION` is unset. If your IAM
+policy restricts Bedrock calls to a specific region (for example, `eu-south-1`),
+add a scoped `env` block to the stored `amazon-bedrock` entry in
+`~/.pi/agent/auth.json` (kept outside this repository):
+
+```json
+{
+  "amazon-bedrock": {
+    "type": "api_key",
+    "key": "<your-bedrock-bearer-token>",
+    "env": {
+      "AWS_REGION": "eu-south-1"
+    }
+  }
+}
+```
+
 ## Runtime behavior
 
 ### Shared roles and workflows
