@@ -39,7 +39,6 @@
         "github-copilot/claude-haiku-5.5",
         "amazon-bedrock/eu.anthropic.claude-haiku-5-5",
         "cursor/claude-haiku-5-5",
-        "github-copilot/gemini-3.8-flash",
         "google-antigravity/antigravity-gemini-3.6-flash"
       ]
     }
