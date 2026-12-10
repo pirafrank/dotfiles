@@ -7,6 +7,7 @@
     "extensions/aliases",
     "extensions/clean-copy",
     "extensions/interactive-router",
+    "extensions/provider-toggle",
     "extensions/cheaper-inference-provider",
     "extensions/subq-provider"
   ],
@@ -71,7 +72,7 @@
   ],
   "defaultProvider": "opencode",
   "defaultModel": "claude-sonnet-5-5",
-  "lastChangelogVersion": "1.8.0",
+  "lastChangelogVersion": "1.9.1",
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-web-access@0.27.0\",\"scope\":\"user\"}": "0.27.0",
     "{\"source\":\"npm:@andrewjacop/pi-herdr@0.4.0\",\"scope\":\"user\"}": "0.4.0",
@@ -217,5 +218,6 @@
     "cheaper-inference/qwen3-coder-30b-a3b",
     "cheaper-inference/qwen3-coder-next",
     "subq/subq-savant-1.4"
-  ]
+  ],
+  "radiusIntroShown": true
 }

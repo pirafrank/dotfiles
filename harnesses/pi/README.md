@@ -89,6 +89,17 @@ in `harness.json`.
 > `harness/auto`, because pi-model-auto's input hook can process those prefixes
 > even when its router is not selected.
 
+### Provider toggles
+
+Use `/providers` to open the provider picker. Navigate with the arrow keys,
+press Enter to toggle the highlighted provider, and press Esc when finished.
+Use `/providers <provider-id>` to toggle directly. Disabling a provider removes
+its models from Pi's pickers and model cycling. Enabling it again restores its
+previous `/scoped-models` selections in order. If you disable the provider in use,
+Pi switches to another model.
+Pi saves disabled providers and their scoped selections in
+`provider-toggle-state/` under its agent directory and reapplies them at startup.
+
 ### Approved extension packages
 
 [`packages.lock.json`](packages.lock.json) is the authoritative package
