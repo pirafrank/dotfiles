@@ -4,6 +4,10 @@ import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 const ask = (reason) => ({ action: "ask", reason });
 const allow = (reason) => ({ action: "allow", reason });
 const credentialPath = /(?:^|[\\/])(?:\.env(?:\.[^\\/]*)?|auth\.json|credentials(?:\.json)?|\.ssh|\.aws|\.gnupg|[^\\/]*\.(?:pem|key))(?:[\\/]|$)/i;
+const sensitiveCredentialPath = /(?:^|[\\/])(?:auth\.json|credentials(?:\.json)?|\.ssh|\.aws|\.gnupg|[^\\/]*\.(?:pem|key))(?:[\\/]|$)/i;
+const privilegedOrIndirectCmd = /\b(?:sudo|su|doas|ssh|scp|sftp|curl|wget|nc|ncat|systemctl|service|mount|umount|mkfs|shutdown|reboot|killall|useradd|userdel|chmod|chown|rm|rmdir|bash|sh|zsh|fish|eval|exec|env|xargs|source)\b/;
+const systemPrivilegedCmd = /\b(?:sudo|su|doas|systemctl|service|mount|umount|mkfs|shutdown|reboot|useradd|userdel)\b/;
+const gitOrPackageMutateCmd = /\b(?:git\s+(?:add|commit|restore|checkout|switch|merge|rebase|reset|stash|tag|branch|clean|push|pull|fetch|clone)|npm\s+(?:install|ci|uninstall|update|pack))\b/;
 
 function isWithin(path, roots) {
   return roots.some((root) => {
@@ -96,11 +100,42 @@ function classifyCommand(words, cwd, writeRoots, readDirs) {
   return ask("unclassified shell operation");
 }
 
-export function classifyBash(command, cwd = process.cwd(), addedDirs = [], readDirs = []) {
+function classifyAcceptEditsFallback(command, cwd, writeRoots) {
+  if (credentialPath.test(command)) return ask("credential access in shell command");
+  if (privilegedOrIndirectCmd.test(command)) return ask("privileged, destructive, external, or indirect shell operation");
+  if (gitOrPackageMutateCmd.test(command)) return ask("Git or package operation can affect state outside the selected directories");
+  const leadingCd = command.trimStart().match(/^cd\s+(?:'([^']+)'|"([^"$`\\]+)"|([^\s;&|\n$`\\]+))(?:\s*(?:;|&&|\|\||\n)|$)/);
+  if (leadingCd) {
+    const rawTarget = leadingCd[1] ?? leadingCd[2] ?? leadingCd[3];
+    const target = rawTarget.startsWith("~/") ? resolve(process.env.HOME ?? "", rawTarget.slice(2)) : resolve(cwd, rawTarget);
+    try {
+      if (credentialPath.test(canonicalPath(target)) || !isWithin(target, writeRoots)) {
+        return ask("directory change is outside the current or added directories, or accesses credentials");
+      }
+    } catch {
+      return ask("cannot resolve directory change safely");
+    }
+  }
+  return allow("accepted local shell command with expansions");
+}
+
+function classifyAutoBash(command) {
   if (typeof command !== "string" || !command.trim()) return ask("empty or invalid shell command");
-  const tokens = shellTokens(command);
-  if (!tokens) return ask("unsupported shell syntax or expansion");
+  if (sensitiveCredentialPath.test(command)) return ask("credential access in shell command");
+  if (systemPrivilegedCmd.test(command)) return ask("privileged or system-level shell operation");
+  return allow("auto mode");
+}
+
+export function classifyBash(command, cwd = process.cwd(), addedDirs = [], readDirs = [], options = {}) {
+  const policy = options.policy ?? "scoped";
+  if (policy === "auto") return classifyAutoBash(command);
+  if (typeof command !== "string" || !command.trim()) return ask("empty or invalid shell command");
   const writeRoots = [cwd, ...addedDirs].map((root) => resolve(root));
+  const tokens = shellTokens(command);
+  if (!tokens) {
+    if (policy === "accept-edits") return classifyAcceptEditsFallback(command, cwd, writeRoots);
+    return ask("unsupported shell syntax or expansion");
+  }
   const readRoots = readDirs.map((root) => resolve(root));
   // Track success and failure separately: && runs after a successful cd,
   // while ';' can run even when cd failed. Pipeline stages share their input
@@ -174,8 +209,23 @@ function canonicalPath(path) {
   }
 }
 
-export function classifyToolCall(toolName, input = {}, cwd = process.cwd()) {
-  if (["bash", "powershell", "shell", "exec", "exec_command"].includes(toolName)) return toolName === "bash" ? classifyBash(input.command, cwd, input.addedDirs ?? [], input.readDirs ?? []) : ask("alternate shell requires review");
+export function classifyToolCall(toolName, input = {}, cwd = process.cwd(), options = {}) {
+  const policy = options.policy ?? "scoped";
+  if (policy === "auto") {
+    if (["bash", "powershell", "shell", "exec", "exec_command"].includes(toolName)) {
+      return typeof input.command === "string" ? classifyAutoBash(input.command) : ask("missing shell command");
+    }
+    if (["read", "grep", "find", "ls", "write", "edit"].includes(toolName) && typeof input.path === "string" && input.path) {
+      if (sensitiveCredentialPath.test(input.path)) return ask("credential access");
+      try {
+        if (sensitiveCredentialPath.test(canonicalPath(resolve(cwd, input.path)))) return ask("credential access through a symlink");
+      } catch {
+        return ask("cannot resolve path safely");
+      }
+    }
+    return allow("auto mode");
+  }
+  if (["bash", "powershell", "shell", "exec", "exec_command"].includes(toolName)) return toolName === "bash" ? classifyBash(input.command, cwd, input.addedDirs ?? [], input.readDirs ?? [], { policy }) : ask("alternate shell requires review");
   const roots = [cwd, ...(input.addedDirs ?? [])].map((root) => resolve(root));
   const readRoots = [...roots, ...(input.readDirs ?? []).map((root) => resolve(root))];
   if (["read", "grep", "find", "ls"].includes(toolName)) {

@@ -193,6 +193,9 @@ extension loads; another extension that later replaces the editor may override i
 
 ### Delegation, permissions, and extensions
 
+See [`COMMANDS.md`](COMMANDS.md) for the full list of slash commands added by
+the owned extensions in `extensions/`.
+
 The owned extension layer provides:
 
 - isolated specialist delegation with compact structured results;
@@ -223,7 +226,15 @@ operations require confirmation and are blocked in non-interactive delegates.
 These gates are not an OS sandbox; third-party extension internals and shell
 programs remain trusted code.
 
-The default `scoped` permission policy allows local shell commands joined by
+Interactive sessions default to `accept-edits` (or the last mode saved via
+`/permissions [auto|accept-edits|scoped|confirm-changes|confirm-all]`, stored in
+`~/.pi/agent/harness-permissions.json`). `auto` allows tool calls, indirect
+shells, and dev commands without prompting (guarding only system privilege
+escalation and sensitive credentials); `accept-edits` allows reads, workspace
+edits, and local shell commands including expansions/subshells while asking for
+risky, external, or out-of-scope operations.
+
+Non-interactive delegates default to the `scoped` permission policy, which allows local shell commands joined by
 `;`, `&&`, `||`, newlines, and pipes, including `2>&1` and file redirections
 inside the allowed roots. Each command, redirection, and `cd` target is checked
 against the session's current directory and `/add-dir` roots. Directory changes
