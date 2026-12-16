@@ -17,6 +17,26 @@
     "context": "Editor",
     "bindings": {
       // "j k": ["workspace::SendKeystrokes", "escape"]
+      "f9": "editor::GoToDiagnostic",
+      "shift-f9": "editor::GoToPreviousDiagnostic"
+    }
+  },
+  {
+    "context": "Workspace",
+    "bindings": {
+      "ctrl-shift-w": "workspace::CloseWindow",
+      "ctrl-0": "zed::ResetAllZoom",
+      "ctrl-p": "file_finder::Toggle"
+    }
+  },
+  {
+    "context": "Workspace",
+    "bindings": {
+      "f8": "debugger::Start",
+      "shift-f8": "debugger::Pause",
+      "f5": "debugger::StepInto",
+      "f6": "debugger::StepOver",
+      "f7": "debugger::StepOut"
     }
   },
   {
