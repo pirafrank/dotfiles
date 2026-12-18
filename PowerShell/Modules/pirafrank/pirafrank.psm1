@@ -16,8 +16,18 @@ function Write-BranchName {
 
 function prompt {
     $base = "PS "
-    $path = "$($executionContext.SessionState.Path.CurrentLocation)"
+    $loc = $executionContext.SessionState.Path.CurrentLocation
+    $path = "$loc"
     $userPrompt = "$(' ~' * ($nestedPromptLevel + 1)) "
+
+    $osc = ""
+    if ($loc.Provider.Name -eq "FileSystem") {
+        $esc = [char]27
+        $providerPath = $loc.ProviderPath
+        $uriPath = $providerPath -replace '\\', '/'
+        $osc = "$esc]9;9;`"$providerPath`"$esc\$esc]7;file:///$uriPath$esc\"
+        [Console]::Write($osc)
+    }
 
     Write-Host "`n$base" -NoNewline
 

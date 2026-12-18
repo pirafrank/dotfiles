@@ -156,7 +156,7 @@
             "keys": "ctrl+shift+n"
         },
         {
-            "id": "User.duplicateTab",
+            "id": null,
             "keys": "ctrl+shift+d"
         },
         {
@@ -196,8 +196,12 @@
             "keys": "alt+enter"
         },
         {
-            "id": "User.openNewTabDropdown",
+            "id": "User.duplicateTab",
             "keys": "ctrl+shift+t"
+        },
+        {
+            "id": "User.openNewTabDropdown",
+            "keys": "ctrl+alt+t"
         },
         {
             "id": null,
