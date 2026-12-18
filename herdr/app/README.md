@@ -6,11 +6,12 @@ default shell; Herdr app owns its window settings and keybindings.
 
 ## Herdr Core
 
-On Windows, `install.ps1` installs `core/config_wsl.toml` as
-`%APPDATA%\herdr-core\config.toml`. It sets the default Core shell to
-`wsl.exe`, which starts the default WSL distribution. Linux needs no Core
-override; `core/config.toml` is an empty starter if you want to keep that path
-under version control.
+On Windows, set `shell = ["pwsh.exe"]` in `%APPDATA%\herdr-core\config.toml`
+(via `core/config_win.toml`) so **This PC: Windows** opens PowerShell 7, while
+connecting WSL separately as a Herdr machine for Linux terminals.
+
+`install.ps1` references `core/config_win.toml`, which sets `pwsh.exe` as
+the Windows Core shell, while `install.sh` installs `core/config.toml` on Linux.
 
 ### Follow the WSL working directory in new tabs
 
@@ -50,10 +51,11 @@ check `pwd` in the new tab. It should report `/home/francesco/dotfiles`.
 New tabs inherit the focused terminal's directory; with split panes, focus
 the pane whose directory you want first. This setup was confirmed working.
 
-Existing Windows-backed spaces keep their original terminals. The
-`core/config_wsl.toml` shell setting only applies to Windows Core; it does not
+Existing Windows-backed spaces keep their original terminals. The Windows Core
+`shell` setting in `%APPDATA%\herdr-core\config.toml` (such as
+`shell = ["pwsh.exe"]`) only applies to **This PC: Windows**; it does not
 configure the Linux Core inside WSL. No keybinding change is needed, and
-adding `--cd ~` to the Windows shell command would only set a startup
+adding `--cd ~` to a Windows `wsl.exe` shell command would only set a startup
 directory rather than follow later directory changes.
 
 Sources:
@@ -90,5 +92,5 @@ documented `.config/herdr-app` home for the desktop app.
 these custom bindings, because Herdr treats an edited keymap as user-owned on
 upgrade. Review it when updating Herdr app so new built-in bindings can be
 incorporated. `settings.json` stays `{}` because the app resolves `herdr-core`
-through its documented search paths; the Core shell choice is set separately
-in `core/config_wsl.toml` for Windows.
+through its documented search paths; the Windows Core shell choice (`pwsh.exe`)
+is set separately in `%APPDATA%\herdr-core\config.toml` (via `core/config_win.toml`).

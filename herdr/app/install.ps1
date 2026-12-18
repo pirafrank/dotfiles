@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-$coreSource = Join-Path $PSScriptRoot 'core\config_wsl.toml'
+$coreSource = Join-Path $PSScriptRoot 'core\config_win.toml'
 $settingsSource = Join-Path $PSScriptRoot 'app\settings.json'
 $keysSource = Join-Path $PSScriptRoot 'app\keys.json'
 $coreDirectory = Join-Path $env:APPDATA 'herdr-core'

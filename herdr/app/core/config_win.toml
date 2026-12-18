@@ -1,0 +1,4 @@
+# Herdr Core (hc) defaults for Linux. No override is needed here.
+
+# Run new default Pwsh Core terminals for 'This computer'.
+shell = ["pwsh.exe"]
