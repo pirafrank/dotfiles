@@ -108,6 +108,12 @@ function prompt {
     Import-Module (Join-Path $script:ModulesRoot 'pirafrank') -Force
     Import-Module Terminal-Icons -ErrorAction SilentlyContinue
     Remove-Item function:global:prompt -Force -ErrorAction SilentlyContinue
+    # Initialize zoxide after pirafrank's prompt is loaded so its hook wraps
+    # the real prompt instead of getting deleted by Remove-Item above.
+    if (Get-Command zoxide -ErrorAction SilentlyContinue) {
+        $global:__zoxide_hooked = 0
+        Invoke-Expression (& { (zoxide init powershell | Out-String) })
+    }
     prompt
 }
 
@@ -125,11 +131,6 @@ if (-not $script:PsFzfHandlersRegistered) {
     Set-PSReadLineKeyHandler -Key 'Ctrl+t' -ScriptBlock { _InitPsFzf; Invoke-FzfProvider }
     Set-PSReadLineKeyHandler -Key 'Ctrl+r' -ScriptBlock { _InitPsFzf; Invoke-FzfReverseHistoryProvider }
     Set-PSReadLineKeyHandler -Key Tab      -ScriptBlock { _InitPsFzf; Invoke-FzfTabCompletion }
-}
-
-# Initialize zoxide (installed via scoop).
-if (Get-Command zoxide -ErrorAction SilentlyContinue) {
-    Invoke-Expression (& { (zoxide init powershell | Out-String) })
 }
 
 #
