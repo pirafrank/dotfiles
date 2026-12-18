@@ -70,8 +70,8 @@
     "npm:@steveimm/pi-change-dir@0.2.0",
     "npm:pi-autoresearch"
   ],
-  "defaultProvider": "opencode",
-  "defaultModel": "claude-sonnet-5-5",
+  "defaultProvider": "litellm",
+  "defaultModel": "local-loaded",
   "lastChangelogVersion": "1.10.0",
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-web-access@0.27.0\",\"scope\":\"user\"}": "0.27.0",
@@ -142,10 +142,17 @@
     "cheaper-inference/qwen3-coder-30b-a3b",
     "cheaper-inference/qwen3-coder-next",
     "subq/subq-savant-1.4",
-    "litellm/devstral-24b",
     "litellm/bonsai-2.5-27b",
     "litellm/qwen4-35b-a3b-gsq",
-    "litellm/inkling-2-mini-uncensored"
+    "litellm/inkling-2-mini-uncensored",
+    "cheaper-inference/mistral-5-flash",
+    "cheaper-inference/mistral-5-nano",
+    "litellm/swift-qwen4-35b-a3b-gsq",
+    "litellm/local-loaded",
+    "litellm/ubai-fast",
+    "litellm/ubai-code",
+    "litellm/ubai-deep",
+    "litellm/ubai-write"
   ],
   "radiusIntroShown": true
 }
