@@ -20,6 +20,12 @@ export function expandAlias(text, aliases) {
   return command ? `/${command}${match[3]}` : text;
 }
 
+// Build the canonical text a registered alias command forwards to its target.
+export function aliasInvocation(command, args) {
+  const suffix = typeof args === "string" ? args.trim() : "";
+  return suffix ? `/${command} ${suffix}` : `/${command}`;
+}
+
 // Pi assigns onSubmit when installing an editor and again after startup.
 // Wrap every assignment so aliases reach the normal built-in command dispatcher.
 export function wrapAliasSubmit(editor, aliases) {

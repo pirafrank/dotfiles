@@ -183,13 +183,15 @@ Provider failures follow Pi's normal retry behavior.
 ### Command aliases
 
 Edit [`extensions/aliases/aliases.json`](extensions/aliases/aliases.json) to map
-existing Pi command names to aliases, without leading slashes. The initial
-`{"quit": "exit"}` entry makes both `exit` and `/exit` run `/quit` in the
-interactive editor. For example, adding `"model": "m"` enables `/m` (or `m`)
-and forwards any arguments to `/model`. Use `/reload` after editing the JSON.
-Aliases expand once, before Pi dispatches commands, and work with built-in and
-extension commands. Existing editor customizations are preserved when the alias
-extension loads; another extension that later replaces the editor may override it.
+existing Pi command names to aliases, without leading slashes. The shipped
+`{"quit": "exit", "new": "clear"}` entry makes `exit` and `/exit` run `/quit`,
+and `clear` and `/clear` run `/new`. Every alias is also registered as a Pi
+command, so it appears in the `/` menu next to the built-in commands. For
+example, adding `"model": "m"` enables `/m` (or `m`) and forwards any arguments
+to `/model`. Use `/reload` after editing the JSON. Aliases expand once, before
+Pi dispatches commands, and work with built-in and extension commands. Existing
+editor customizations are preserved when the alias extension loads; another
+extension that later replaces the editor may override it.
 
 ### Delegation, permissions, and extensions
 

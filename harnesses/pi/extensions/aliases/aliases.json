@@ -1,3 +1,4 @@
 {
-  "quit": "exit"
+  "quit": "exit",
+  "new": "clear"
 }

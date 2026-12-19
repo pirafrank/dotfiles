@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { expandAlias, parseAliases, wrapAliasSubmit } from "../extensions/aliases/aliases.mjs";
+import { aliasInvocation, expandAlias, parseAliases, wrapAliasSubmit } from "../extensions/aliases/aliases.mjs";
 
 test("configured exit alias reaches the quit command with either spelling", () => {
   const aliases = parseAliases(JSON.parse(readFileSync(new URL("../extensions/aliases/aliases.json", import.meta.url), "utf8")));
@@ -24,6 +24,14 @@ test("invalid configuration fails with actionable errors", () => {
     assert.throws(() => parseAliases(config), /Alias/);
   }
   assert.throws(() => parseAliases({ quit: "x", model: "x" }), /Duplicate alias/);
+});
+
+test("registered alias commands forward arguments to the target command", () => {
+  const aliases = parseAliases(JSON.parse(readFileSync(new URL("../extensions/aliases/aliases.json", import.meta.url), "utf8")));
+  assert.deepEqual([...aliases], [["exit", "quit"], ["clear", "new"]]);
+  assert.equal(aliasInvocation("quit", ""), "/quit");
+  assert.equal(aliasInvocation("quit", "   "), "/quit");
+  assert.equal(aliasInvocation("model", " provider/model"), "/model provider/model");
 });
 
 test("submit wrapper survives Pi assigning and reassigning the handler", () => {
