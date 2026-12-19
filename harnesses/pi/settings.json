@@ -152,7 +152,9 @@
     "litellm/ubai-fast",
     "litellm/ubai-code",
     "litellm/ubai-deep",
-    "litellm/ubai-write"
+    "litellm/ubai-write",
+    "cheaper-inference/muse-glimmer-1.5",
+    "cheaper-inference/deepseek-v4.1-flash-1214"
   ],
   "radiusIntroShown": true
 }

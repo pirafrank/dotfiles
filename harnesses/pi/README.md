@@ -69,9 +69,8 @@ The configured default is `pi-router/auto`, provided by `pi-model-auto` and set 
 }
 ```
 
-New sessions use `pi-model-auto` to choose a physical model for each task.
-The `extensions/interactive-router` startup hook only selects `harness/auto`
-when starting from `openai-codex/gpt-6-luna`, so it does not override this default.
+`extensions/interactive-router` does not auto-switch models at startup; select
+`/model harness/auto` manually when you want to use it.
 Explicit CLI model choices and restored sessions retain their own selections.
 
 The installed `pi-model-auto` package provides a separate `pi-router/auto` model.
@@ -168,16 +167,23 @@ the relevant workflow or routing configuration before the harness uses it.
 
 ### Interactive virtual model
 
-Select `/model harness/auto` for per-prompt routing through the tiers and selector
-in `harness.json`. New interactive sessions starting from the configured physical
-default select it automatically. Explicit CLI choices and restored sessions retain
-their selections. Delegates keep their physical default and workflow routing.
+Select `/model harness/auto` for per-prompt routing through the tiers, selector,
+and `routing` policy in `harness.json`. Selection is manual only (there is no
+startup auto-switch hook). Delegates keep their physical default and workflow
+routing.
 
-Classification failures fall back to medium; model-selection failures use the
-first available candidate in the selected tier. If that tier has no available
-models, routing reports an error. Tool continuations, retries, and compaction
-retain the previous physical model. Selection adds up to two selector requests
-per user turn. Pi displays the physical model in its footer and transcript.
+On each new user turn, `askTriage` asks `selectorModel` (`litellm/ubai-fast`)
+for `{ tier, category, confidence, reason }`. Requests are escalated to
+`frontier` when `category` is in `routing.hardEscalateCategories` (`security`,
+`debugging`, `multi_file_refactor`, `architecture`) or when `confidence` is
+below `routing.confidenceThreshold` (`0.75`). Classification failures fall back
+to `routing.fallbackTier` (`medium`); model-selection failures use the first
+available candidate in the selected tier. If that tier has no available models,
+routing reports an error. Tool continuations, retries, and compaction retain the
+previous physical model. Selection adds up to two selector requests per user
+turn. Decisions (for both `harness/auto` and graph `runWithTier`) are logged to
+`~/.pi/agent/state/harness/routing_log.jsonl`; inspect them with
+`/routing-stats`. Pi displays the physical model in its footer and transcript.
 Provider failures follow Pi's normal retry behavior.
 
 ### Command aliases

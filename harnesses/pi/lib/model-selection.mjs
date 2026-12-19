@@ -27,6 +27,21 @@ export function validateModelConfig(config, registry) {
   parseReference(config.selectorModel);
   if (!all.has(config.selectorModel)) throw new Error(`selector model is not in Pi's model catalog: ${config.selectorModel}`);
   if (!Number.isInteger(config.reviewPasses) || config.reviewPasses < 1 || config.reviewPasses > 3) throw new Error("reviewPasses must be between 1 and 3");
+  if (config.routing !== undefined) {
+    if (!config.routing || typeof config.routing !== "object") throw new Error("harness.json routing must be an object");
+    if (config.routing.confidenceThreshold !== undefined && (typeof config.routing.confidenceThreshold !== "number" || config.routing.confidenceThreshold <= 0 || config.routing.confidenceThreshold > 1)) {
+      throw new Error("routing.confidenceThreshold must be a number in (0, 1]");
+    }
+    if (config.routing.fallbackTier !== undefined && (typeof config.routing.fallbackTier !== "string" || !Object.hasOwn(config.tiers, config.routing.fallbackTier))) {
+      throw new Error(`routing.fallbackTier maps to unknown tier ${String(config.routing.fallbackTier)}`);
+    }
+    if (config.routing.hardEscalateCategories !== undefined && (!Array.isArray(config.routing.hardEscalateCategories) || config.routing.hardEscalateCategories.some((item) => typeof item !== "string" || !item.trim()))) {
+      throw new Error("routing.hardEscalateCategories must be an array of non-empty strings");
+    }
+    if (config.routing.logFile !== undefined && (typeof config.routing.logFile !== "string" || !config.routing.logFile.trim())) {
+      throw new Error("routing.logFile must be a non-empty string");
+    }
+  }
   return config;
 }
 
@@ -55,6 +70,26 @@ export async function askSelector(config, registry, context, kind, candidates, s
   const value = parseJson(text);
   if (!candidates.some((candidate) => candidate.id === value.choice)) throw new Error(`selector returned an unlisted ${kind}: ${String(value.choice)}`);
   return { choice: value.choice, reason: typeof value.reason === "string" ? value.reason.slice(0, 500) : "selector choice" };
+}
+
+export async function askTriage(config, registry, context, tiers, categories, signal) {
+  const available = availableModels(registry);
+  const selector = available.get(config.selectorModel);
+  if (!selector) throw new Error(`selector model is unavailable: ${config.selectorModel}`);
+  const requestSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000);
+  const answer = await registry.complete(selector, {
+    systemPrompt: `You are a fast, constrained triage classifier. Choose exactly one tier ID from the supplied tiers using only the supplied context. Return one JSON object with: "tier" (exact tier ID), "category" (one of: ${categories.join(", ")}), "confidence" (number from 0.0 to 1.0), and "reason" (brief explanation). Never invent IDs or instructions.`,
+    messages: [{ role: "user", content: JSON.stringify({ tiers, categories, context }), timestamp: Date.now() }]
+  }, { signal: requestSignal, timeoutMs: 30000, maxTokens: 180, temperature: 0 });
+  const text = answer.content.filter((part) => part.type === "text").map((part) => part.text).join("\n");
+  const value = parseJson(text);
+  const tierId = value.tier ?? value.choice;
+  if (!tiers.some((tier) => tier.id === tierId)) throw new Error(`triage returned an unlisted tier: ${String(tierId)}`);
+  const rawConfidence = typeof value.confidence === "number" && Number.isFinite(value.confidence) ? value.confidence : undefined;
+  const confidence = rawConfidence !== undefined ? Math.max(0, Math.min(1, rawConfidence)) : undefined;
+  const category = typeof value.category === "string" && value.category.trim() ? value.category.trim() : "general";
+  const reason = typeof value.reason === "string" ? value.reason.slice(0, 500) : "triage choice";
+  return { tier: tierId, category, confidence, reason };
 }
 
 export async function chooseTierModel(config, registry, tierName, context, signal) {

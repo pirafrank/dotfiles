@@ -9,6 +9,7 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 import { scheduleGraph, validateGraph, stableHash } from "../../lib/graph.mjs";
 import { saveRun, loadRunById, withRunLock, withWorkspaceLock } from "../../lib/runs.mjs";
 import { chooseGraphRoute, chooseTierModel, getTierCandidates, validateModelConfig } from "../../lib/model-selection.mjs";
+import { logRoutingDecision } from "../../lib/routing-log.mjs";
 import { routeTemplate } from "../../lib/workflows.mjs";
 import { captureSource } from "../../lib/source.mjs";
 import { runGovernedGraph, validateContract } from "../../lib/governance.mjs";
@@ -47,6 +48,7 @@ function isProviderFailure(error: unknown) {
 }
 
 async function runWithTier(params: any, tierName: string, config: any, ctx: ExtensionToolContext, signal: AbortSignal | undefined, schema = workflowSchema, validate = validateWorkflowResult) {
+  const startedAt = Date.now();
   const selection = await chooseTierModel(config, ctx.modelRegistry, tierName, { task: params.task, agent: params.agent, context: params.context }, signal);
   const candidates = getTierCandidates(config, ctx.modelRegistry, tierName);
   const order = [selection.modelId, ...candidates.map(({ id }: { id: string }) => id).filter((id: string) => id !== selection.modelId)];
@@ -58,7 +60,18 @@ async function runWithTier(params: any, tierName: string, config: any, ctx: Exte
       const result = await runDelegatedTask({ ...params, model: modelId, schema }, signal);
       if (!validate(result.result)) throw new Error("invalid structured workflow result");
       if (["reviewer", "security-reviewer", "verifier"].includes(params.agent) && !result.result.decision) throw new Error(`${params.agent} must return a workflow decision`);
-      return { ...result.result, selectedModel: modelId, modelTier: tierName, modelClass: config.tiers[tierName].class, modelSelection: modelId === selection.modelId ? selection.reason : `provider fallback after ${failures.length} failed candidate(s)` , modelFailures: failures };
+      const modelSelection = modelId === selection.modelId ? selection.reason : `provider fallback after ${failures.length} failed candidate(s)`;
+      await logRoutingDecision({
+        source: "graph",
+        agent: params.agent,
+        tier: tierName,
+        selectedModel: modelId,
+        escalated: false,
+        fallback: modelId !== selection.modelId || selection.reason.startsWith("selector fallback:"),
+        reason: modelSelection,
+        latencyMs: Date.now() - startedAt
+      }, config.routing?.logFile);
+      return { ...result.result, selectedModel: modelId, modelTier: tierName, modelClass: config.tiers[tierName].class, modelSelection, modelFailures: failures };
     } catch (error) {
       if (!isProviderFailure(error)) throw error;
       failures.push(`${modelId}: ${String(error).slice(0, 300)}`);

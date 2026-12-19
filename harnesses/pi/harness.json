@@ -1,6 +1,17 @@
 {
-  "selectorModel": "openai-codex/gpt-6.1-sol",
+  "selectorModel": "litellm/ubai-fast",
   "reviewPasses": 1,
+  "routing": {
+    "confidenceThreshold": 0.75,
+    "fallbackTier": "medium",
+    "hardEscalateCategories": [
+      "security",
+      "debugging",
+      "multi_file_refactor",
+      "architecture"
+    ],
+    "logFile": "~/.pi/agent/state/harness/routing_log.jsonl"
+  },
   "roles": {
     "explorer": "fast",
     "planner": "frontier",
@@ -15,31 +26,32 @@
     "frontier": {
       "class": "frontier-reasoning",
       "models": [
-        "github-copilot/claude-opus-5.5",
-        "amazon-bedrock/eu.anthropic.claude-opus-5-5",
-        "cursor/claude-opus-5-5",
-        "openai-codex/gpt-6.1-sol",
-        "github-copilot/gpt-6.1-sol"
+        "litellm/ubai-deep",
+        "opencode/kimi-k3.1-pro",
+        "opencode/gemini-4-carbon",
+        "litellm/claude-opus"
       ]
     },
     "medium": {
       "class": "medium-coding",
       "models": [
-        "github-copilot/claude-sonnet-5.5",
-        "amazon-bedrock/eu.anthropic.claude-sonnet-5-5",
-        "cursor/claude-sonnet-5-5",
-        "openai-codex/gpt-5.6-luna",
-        "github-copilot/gpt-5.6-luna",
-        "cursor/gpt-5.6-luna"
+        "litellm/ubai-code",
+        "cheaper-inference/glm-5.4",
+        "cheaper-inference/qwen4-max",
+        "opencode/glm-5.3",
+        "litellm/claude-sonnet"
       ]
     },
     "fast": {
       "class": "fast-tool-use",
       "models": [
-        "github-copilot/claude-haiku-5.5",
-        "amazon-bedrock/eu.anthropic.claude-haiku-5-5",
-        "cursor/claude-haiku-5-5",
-        "google-antigravity/antigravity-gemini-3.6-flash"
+        "litellm/ubai-fast",
+        "cheaper-inference/deepseek-v4.1-flash-1214",
+        "cheaper-inference/mistral-5-flash",
+        "cheaper-inference/mistral-5-nano",
+        "cheaper-inference/muse-glimmer-1.5",
+        "opencode/glm-5.3-flash",
+        "opencode/deepseek-v4.1-flash-free"
       ]
     }
   }

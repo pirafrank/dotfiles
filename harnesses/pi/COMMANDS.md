@@ -5,6 +5,7 @@ Slash commands registered or aliased by the extensions in [`extensions/`](extens
 | Command | Arguments | Source | Description |
 | --- | --- | --- | --- |
 | `/permissions` | `[auto\|accept-edits\|scoped\|confirm-changes\|confirm-all]` | [`extensions/harness/permissions.ts`](extensions/harness/permissions.ts) | Choose the permission policy for the current session and save it as your default for future interactive sessions (`~/.pi/agent/harness-permissions.json`). Opens an interactive picker when called without arguments. |
+| `/routing-stats` | — | [`extensions/interactive-router/index.ts`](extensions/interactive-router/index.ts) | Show summary statistics (totals, escalation rate, fallbacks, tier/category/model counts, and top reasons) from `~/.pi/agent/state/harness/routing_log.jsonl`. |
 | `/providers` | `[provider-id]` | [`extensions/provider-toggle/index.ts`](extensions/provider-toggle/index.ts) | Toggle a model provider on or off and remember its `/scoped-models` selections across sessions. Opens an interactive picker when called without arguments. |
 | `/clean-copy` | `[on\|off]` | [`extensions/clean-copy/index.ts`](extensions/clean-copy/index.ts) | Toggle stripping one leading space per line from fullscreen mouse selections (or print the current state when called without arguments). |
 | `/exit` | — | [`extensions/aliases/index.ts`](extensions/aliases/index.ts) | Alias for `/quit` (defined in [`extensions/aliases/aliases.json`](extensions/aliases/aliases.json)); registered as a command so it appears in the `/` menu. |
