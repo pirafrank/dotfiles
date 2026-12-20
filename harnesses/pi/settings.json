@@ -9,6 +9,7 @@
     "extensions/interactive-router",
     "extensions/provider-toggle",
     "extensions/cheaper-inference-provider",
+    "extensions/openuncensored-provider",
     "extensions/subq-provider"
   ],
   "defaultTools": [
