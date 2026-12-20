@@ -6,6 +6,7 @@ import = [
   # import themes
   "~\\dotfiles\\terminals\\alacritty\\themes\\paprika-by-pirafrank.toml"
 ]
+working_directory = "C:\\Users\\francesco"
 
 [terminal]
 

@@ -12,3 +12,4 @@ import = [
 
 [terminal.shell]
 program = "C:\\Windows\\System32\\wsl.exe"
+args = ["--cd", "~"]

@@ -59,6 +59,13 @@ Useful if you use Alacritty config to start a WSL shell and want another shortcu
 C:\Users\francesco\scoop\apps\alacritty\current\alacritty.exe --config-file "C:\Users\francesco\dotfiles\terminals\alacritty\alacritty_pwsh.toml" --working-directory "%USERPROFILE%"
 ```
 
+### WSL Startup Directory
+
+`alacritty_wsl.toml` sets `args = ["--cd", "~"]` under `[terminal.shell]` so normal launches start in your WSL home directory (`~`).
+
+- **Overriding with `-e` / `--command` (works):** Passing `-e` replaces `[terminal.shell]` (`program` and `args`), so launchers like [CmdPalWslZoxide](https://github.com/pirafrank/CmdPalWslZoxide) (`alacritty.exe -e wsl.exe -d {distro} --cd "{path}"`) still open in the requested directory.
+- **Overriding with `--working-directory` (ignored):** `wsl.exe --cd ~` in config takes precedence over Alacritty's `--working-directory` CLI flag, so `--working-directory` alone will still open in `~`.
+
 ### Logs
 
 Alacritty logs are stored in the following locations:
