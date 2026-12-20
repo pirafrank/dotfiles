@@ -114,6 +114,32 @@ session's working directory. Use `/cd` to show the current directory, or
 `/cd <path>` to switch; paths may be relative, absolute, or start with `~`.
 Run `./pi/install.sh` to sync the package to the user-level Pi installation.
 
+The `@tian.zuo/pi-usage` package (0.5.1) shows account usage for supported
+providers — OpenAI Codex, GitHub Copilot, Z.ai (GLM Coding Plan, global and
+China), DeepSeek, and Xiaomi MiMo — plus a local token/cost dashboard:
+
+- `/usage` opens a menu with current usage for every provider pi has a login
+  for. A cancellable spinner runs while provider endpoints are queried (press
+  `Esc` to cancel); pick **Refresh** to re-query or **Close** to dismiss. In
+  non-interactive modes it prints a one-line summary.
+- `/tokens` opens an interactive dashboard of the token and cost history pi
+  records locally in its session files (no provider calls). It shows bar charts
+  for **Today** (per hour), **Last 7 days**, **Last 30 days**, and **Month to
+  date** (per day) with a token/cost headline, peak breakdown, and top-10 model
+  rankings. Navigate with `←`/`→` (or `1`-`4`), scroll models with `↑`/`↓` (or
+  `j`/`k`), toggle the chart metric with `Tab` (tokens ⇄ cost), rescan with
+  `r`, and close with `Esc`/`q`/`Enter`. Non-interactive modes print one
+  summary line per window.
+- `/usage-mimo-sync` imports the Xiaomi MiMo console cookie via the Playwriter
+  browser extension. It asks for consent before reading the cookie and keeps it
+  in memory only; needed because MiMo balance is exposed solely by Xiaomi's
+  console API, not by the `sk-` model API key.
+
+When the active model's provider is supported, the footer shows a compact usage
+meter (for example `codex 60% wk`, `deepseek ¥27.00`), refreshed at most every
+five minutes. Usage is read from magpie first when installed, otherwise from the
+credentials pi saved via `/login`.
+
 ### MCP servers and private settings
 
 Configure user-level MCP servers in `~/.pi/agent/mcp.json`. Pi also supports

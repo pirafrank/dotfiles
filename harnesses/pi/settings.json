@@ -70,7 +70,8 @@
     "npm:pi-model-auto@0.3.0",
     "npm:pi-provider-litellm@3.4.0",
     "npm:@steveimm/pi-change-dir@0.2.0",
-    "npm:pi-autoresearch@2.4.0"
+    "npm:pi-autoresearch@2.4.0",
+    "npm:@tian.zuo/pi-usage"
   ],
   "defaultProvider": "litellm",
   "defaultModel": "local-loaded",
@@ -85,7 +86,9 @@
     "{\"source\":\"npm:pi-alibaba-models\",\"scope\":\"user\"}": "1.1.1",
     "{\"source\":\"npm:pi-alibaba-models@1.1.1\",\"scope\":\"user\"}": "1.1.1",
     "{\"source\":\"npm:pi-model-auto@0.3.0\",\"scope\":\"user\"}": "0.3.0",
-    "{\"source\":\"npm:pi-autoresearch\",\"scope\":\"user\"}": "2.4.0"
+    "{\"source\":\"npm:pi-autoresearch\",\"scope\":\"user\"}": "2.4.0",
+    "{\"source\":\"npm:pi-autoresearch@2.4.0\",\"scope\":\"user\"}": "2.4.0",
+    "{\"source\":\"npm:@tian.zuo/pi-usage\",\"scope\":\"user\"}": "0.5.1"
   },
   "terminal": {
     "showTerminalProgress": true
