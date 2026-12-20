@@ -152,14 +152,15 @@
     "litellm/inkling-2-mini-uncensored",
     "cheaper-inference/mistral-5-flash",
     "cheaper-inference/mistral-5-nano",
-    "litellm/swift-qwen4-35b-a3b-gsq",
     "litellm/local-loaded",
     "litellm/ubai-fast",
     "litellm/ubai-code",
     "litellm/ubai-deep",
     "litellm/ubai-write",
     "cheaper-inference/muse-glimmer-1.5",
-    "cheaper-inference/deepseek-v4.1-flash-1214"
+    "cheaper-inference/deepseek-v4.1-flash-1214",
+    "litellm/muse-glimmer-1.5-30b",
+    "litellm/nemotron-cascade-3-30b-a3b"
   ],
   "radiusIntroShown": true
 }
