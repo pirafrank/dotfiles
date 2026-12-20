@@ -147,6 +147,14 @@ function prompt {
         $global:__zoxide_hooked = 0
         Invoke-Expression (& { (zoxide init powershell | Out-String) })
     }
+    # Register PSFzf lazy key handlers on first prompt render so PSReadLine
+    # isn't autoloaded during non-interactive pwsh invocations (~260ms saved).
+    if (-not $script:PsFzfHandlersRegistered) {
+        $script:PsFzfHandlersRegistered = $true
+        Set-PSReadLineKeyHandler -Key 'Ctrl+t' -ScriptBlock { _InitPsFzf; Invoke-FzfProvider }
+        Set-PSReadLineKeyHandler -Key 'Ctrl+r' -ScriptBlock { _InitPsFzf; Invoke-FzfReverseHistoryProvider }
+        Set-PSReadLineKeyHandler -Key Tab      -ScriptBlock { _InitPsFzf; Invoke-FzfTabCompletion }
+    }
     prompt
 }
 
@@ -158,12 +166,6 @@ function _InitPsFzf {
         -PSReadlineChordReverseHistory 'Ctrl+r'
     Set-PSReadLineKeyHandler -Key Tab -ScriptBlock { Invoke-FzfTabCompletion }
     Remove-Item function:_InitPsFzf -ErrorAction SilentlyContinue
-}
-if (-not $script:PsFzfHandlersRegistered) {
-    $script:PsFzfHandlersRegistered = $true
-    Set-PSReadLineKeyHandler -Key 'Ctrl+t' -ScriptBlock { _InitPsFzf; Invoke-FzfProvider }
-    Set-PSReadLineKeyHandler -Key 'Ctrl+r' -ScriptBlock { _InitPsFzf; Invoke-FzfReverseHistoryProvider }
-    Set-PSReadLineKeyHandler -Key Tab      -ScriptBlock { _InitPsFzf; Invoke-FzfTabCompletion }
 }
 
 #
