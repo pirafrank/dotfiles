@@ -6,6 +6,7 @@
     "extensions/harness",
     "extensions/aliases",
     "extensions/clean-copy",
+    "extensions/cost",
     "extensions/interactive-router",
     "extensions/provider-toggle",
     "extensions/cheaper-inference-provider",
