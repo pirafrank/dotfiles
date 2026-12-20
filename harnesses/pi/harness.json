@@ -6,7 +6,6 @@
     "fallbackTier": "medium",
     "hardEscalateCategories": [
       "security",
-      "debugging",
       "multi_file_refactor",
       "architecture"
     ],

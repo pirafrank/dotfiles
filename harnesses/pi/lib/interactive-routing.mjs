@@ -1,5 +1,20 @@
+import { clampThinkingLevel } from "@earendil-works/pi-ai";
 import { askTriage, chooseTierModel, getTierCandidates } from "./model-selection.mjs";
 import { DEFAULT_LOG_FILE, logRoutingDecision } from "./routing-log.mjs";
+
+const DEFAULT_TIER_THINKING_LEVELS = {
+  fast: "low",
+  medium: "medium",
+  frontier: "high",
+};
+
+function resolveThinkingLevel(model, tier, requestedLevel) {
+  if (!model?.reasoning) return "off";
+  const desired = requestedLevel && requestedLevel !== "medium"
+    ? requestedLevel
+    : (DEFAULT_TIER_THINKING_LEVELS[tier] ?? "medium");
+  return clampThinkingLevel(model, desired);
+}
 
 const tiers = [
   { id: "fast", description: "Simple questions, lookups, extraction, boilerplate, and small explanations" },
@@ -20,7 +35,6 @@ const DEFAULT_CATEGORIES = [
 
 const DEFAULT_HARD_ESCALATE = [
   "security",
-  "debugging",
   "multi_file_refactor",
   "architecture"
 ];
@@ -60,6 +74,7 @@ export async function routeInteractive(config, registry, request, options = {}) 
   const eligible = tiers.filter(({ id }) => {
     try { return getTierCandidates(config, registry, id).length > 0; } catch { return false; }
   });
+  const canEscalateToMedium = eligible.some(({ id }) => id === "medium");
   const canEscalateToFrontier = eligible.some(({ id }) => id === "frontier");
 
   let tier = policy.fallbackTier;
@@ -76,15 +91,22 @@ export async function routeInteractive(config, registry, request, options = {}) 
     confidence = triage.confidence;
     reason = triage.reason;
 
-    if (canEscalateToFrontier && tier !== "frontier") {
-      if (policy.hardEscalateCategories.includes(category)) {
+    if (tier !== "frontier") {
+      if (canEscalateToFrontier && policy.hardEscalateCategories.includes(category)) {
         tier = "frontier";
         escalated = true;
         reason = `hard-escalated category "${category}": ${reason}`;
       } else if (confidence !== undefined && confidence < policy.confidenceThreshold) {
-        tier = "frontier";
-        escalated = true;
-        reason = `low confidence (${confidence.toFixed(2)} < ${policy.confidenceThreshold}): ${reason}`;
+        const nextTier = tier === "fast" && canEscalateToMedium
+          ? "medium"
+          : canEscalateToFrontier
+            ? "frontier"
+            : undefined;
+        if (nextTier) {
+          tier = nextTier;
+          escalated = true;
+          reason = `low confidence (${confidence.toFixed(2)} < ${policy.confidenceThreshold}): ${reason}`;
+        }
       }
     }
   } catch (error) {
@@ -96,11 +118,14 @@ export async function routeInteractive(config, registry, request, options = {}) 
   const selected = await chooseTierModel(config, registry, tier, { conversation, category, confidence }, request.signal);
   request.signal?.throwIfAborted();
 
+  const thinkingLevel = resolveThinkingLevel(selected.model, tier, request.thinkingLevel);
+
   if (options.log !== false) {
     await logRoutingDecision({
       source: "interactive",
       tier,
       selectedModel: selected.modelId,
+      thinkingLevel,
       category: category ?? null,
       confidence: confidence ?? null,
       escalated,
@@ -110,5 +135,5 @@ export async function routeInteractive(config, registry, request, options = {}) 
     }, options.logFile ?? policy.logFile);
   }
 
-  return { model: selected.model, thinkingLevel: selected.model.reasoning ? "medium" : "off" };
+  return { model: selected.model, thinkingLevel };
 }

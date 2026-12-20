@@ -37,10 +37,20 @@ export function parseCheaperInferenceModel(entry) {
   const id = entry.id.trim();
   const name = typeof entry.name === "string" && entry.name.trim() ? entry.name.trim() : id;
 
-  const supportedParams = Array.isArray(entry.supported_parameters) ? entry.supported_parameters : [];
+  const rawSupportedParams = entry.supported_parameters;
+  const supportedParams = Array.isArray(rawSupportedParams)
+    ? rawSupportedParams
+    : rawSupportedParams && typeof rawSupportedParams === "object"
+      ? Array.isArray(rawSupportedParams["/v1/chat/completions"])
+        ? rawSupportedParams["/v1/chat/completions"]
+        : []
+      : [];
+  const features = Array.isArray(entry.features) ? entry.features : [];
   const reasoning = Boolean(
     entry.reasoning ||
       entry.supports_reasoning ||
+      entry.capabilities?.reasoning ||
+      features.includes("reasoning") ||
       supportedParams.includes("reasoning") ||
       supportedParams.includes("reasoning_effort"),
   );
@@ -53,6 +63,8 @@ export function parseCheaperInferenceModel(entry) {
   const supportsImage = Boolean(
     entry.vision ||
       entry.supports_vision ||
+      entry.capabilities?.vision ||
+      features.includes("image-input") ||
       modalities.includes("image"),
   );
   /** @type {("text" | "image")[]} */
@@ -76,10 +88,26 @@ export function parseCheaperInferenceModel(entry) {
   const pricing = entry.pricing ?? entry.cost;
   const cost = pricing && typeof pricing === "object"
     ? {
-        input: nonNegativeNumber(pricing.input ?? (pricing.prompt !== undefined ? Number(pricing.prompt) * 1_000_000 : 0)),
-        output: nonNegativeNumber(pricing.output ?? (pricing.completion !== undefined ? Number(pricing.completion) * 1_000_000 : 0)),
-        cacheRead: nonNegativeNumber(pricing.cacheRead ?? (pricing.input_cache_read !== undefined ? Number(pricing.input_cache_read) * 1_000_000 : 0)),
-        cacheWrite: nonNegativeNumber(pricing.cacheWrite ?? (pricing.input_cache_write !== undefined ? Number(pricing.input_cache_write) * 1_000_000 : 0)),
+        input: nonNegativeNumber(
+          pricing.input ??
+            pricing.input_per_million ??
+            (pricing.prompt !== undefined ? Number(pricing.prompt) * 1_000_000 : 0),
+        ),
+        output: nonNegativeNumber(
+          pricing.output ??
+            pricing.output_per_million ??
+            (pricing.completion !== undefined ? Number(pricing.completion) * 1_000_000 : 0),
+        ),
+        cacheRead: nonNegativeNumber(
+          pricing.cacheRead ??
+            pricing.cache_read_input_per_million ??
+            (pricing.input_cache_read !== undefined ? Number(pricing.input_cache_read) * 1_000_000 : 0),
+        ),
+        cacheWrite: nonNegativeNumber(
+          pricing.cacheWrite ??
+            pricing.cache_write_input_per_million ??
+            (pricing.input_cache_write !== undefined ? Number(pricing.input_cache_write) * 1_000_000 : 0),
+        ),
       }
     : { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
 
@@ -88,6 +116,17 @@ export function parseCheaperInferenceModel(entry) {
     name,
     api: "openai-completions",
     reasoning,
+    ...(reasoning
+      ? {
+          thinkingLevelMap: {
+            low: "low",
+            medium: "medium",
+            high: "high",
+            xhigh: "xhigh",
+            max: null,
+          },
+        }
+      : {}),
     input,
     cost,
     contextWindow,
@@ -134,6 +173,9 @@ export function extractStoredModels(stored) {
       name: typeof chat.name === "string" && chat.name ? chat.name : chat.id,
       api: chat.api ?? "openai-completions",
       reasoning: Boolean(chat.reasoning),
+      ...(chat.thinkingLevelMap && typeof chat.thinkingLevelMap === "object"
+        ? { thinkingLevelMap: chat.thinkingLevelMap }
+        : {}),
       input: Array.isArray(chat.input) && chat.input.length > 0 ? chat.input : ["text"],
       cost: chat.cost ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       contextWindow: positiveNumber(chat.contextWindow) ?? DEFAULT_CONTEXT_WINDOW,

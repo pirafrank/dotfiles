@@ -19,6 +19,9 @@ import {
 const { composeModelProvider } = await import(
   new URL("./core/provider-composer.js", import.meta.resolve("@earendil-works/pi-coding-agent"))
 );
+const { getSupportedThinkingLevels } = await import(
+  import.meta.resolve("@earendil-works/pi-ai")
+);
 
 function makeRecorder() {
   const calls = [];
@@ -209,6 +212,13 @@ test("parseCheaperInferenceModelsResponse maps OpenAI-compatible /v1/models entr
   assert.equal(models[0].id, "deepseek/deepseek-r1");
   assert.equal(models[0].name, "DeepSeek R1");
   assert.equal(models[0].reasoning, true);
+  assert.deepEqual(models[0].thinkingLevelMap, {
+    low: "low",
+    medium: "medium",
+    high: "high",
+    xhigh: "xhigh",
+    max: null,
+  });
   assert.deepEqual(models[0].input, ["text", "image"]);
   assert.equal(models[0].contextWindow, 163840);
   assert.equal(models[0].maxTokens, 32768);
@@ -217,7 +227,79 @@ test("parseCheaperInferenceModelsResponse maps OpenAI-compatible /v1/models entr
 
   assert.equal(models[1].id, "qwen/qwen3-coder");
   assert.equal(models[1].reasoning, false);
+  assert.equal(models[1].thinkingLevelMap, undefined);
   assert.deepEqual(models[1].input, ["text"]);
+});
+
+test("parseCheaperInferenceModelsResponse parses CheaperInference capabilities, features, endpoint-keyed supported_parameters, and per-million pricing", () => {
+  const models = parseCheaperInferenceModelsResponse({
+    data: [
+      {
+        id: "muse-glimmer-1.5",
+        context_length: 1048576,
+        max_output_tokens: 1048576,
+        capabilities: {
+          vision: true,
+          reasoning: true,
+          streaming: true,
+        },
+        features: ["image-input", "reasoning", "tool-use"],
+        pricing: {
+          input_per_million: "0.297000",
+          output_per_million: "1.188000",
+          cache_read_input_per_million: "0.039600",
+          cache_write_input_per_million: "0.297000",
+        },
+        supported_parameters: {
+          "/v1/chat/completions": ["max_tokens", "temperature", "reasoning", "include_reasoning"],
+        },
+      },
+      {
+        id: "supported-param-only",
+        supported_parameters: {
+          "/v1/chat/completions": ["reasoning"],
+        },
+      },
+      {
+        id: "plain-text-model",
+        capabilities: {
+          vision: false,
+          reasoning: false,
+        },
+        features: ["tool-use"],
+        supported_parameters: {
+          "/v1/chat/completions": ["max_tokens", "temperature"],
+        },
+      },
+    ],
+  });
+
+  assert.equal(models.length, 3);
+  assert.equal(models[0].id, "muse-glimmer-1.5");
+  assert.equal(models[0].reasoning, true);
+  assert.deepEqual(models[0].thinkingLevelMap, {
+    low: "low",
+    medium: "medium",
+    high: "high",
+    xhigh: "xhigh",
+    max: null,
+  });
+  assert.ok(getSupportedThinkingLevels(models[0]).includes("xhigh"));
+  assert.ok(!getSupportedThinkingLevels(models[0]).includes("max"));
+  assert.deepEqual(models[0].input, ["text", "image"]);
+  assert.equal(models[0].cost.input, 0.297);
+  assert.equal(models[0].cost.output, 1.188);
+  assert.equal(models[0].cost.cacheRead, 0.0396);
+  assert.equal(models[0].cost.cacheWrite, 0.297);
+
+  assert.equal(models[1].id, "supported-param-only");
+  assert.equal(models[1].reasoning, true);
+  assert.deepEqual(models[1].input, ["text"]);
+
+  assert.equal(models[2].id, "plain-text-model");
+  assert.equal(models[2].reasoning, false);
+  assert.equal(models[2].thinkingLevelMap, undefined);
+  assert.deepEqual(models[2].input, ["text"]);
 });
 
 test("refreshModels fetches and persists catalog with stored API key and falls back to cache offline", async () => {
@@ -226,7 +308,15 @@ test("refreshModels fetches and persists catalog with stored API key and falls b
   const mockFetch = async (url, init) => {
     requests.push({ url, init });
     return new Response(
-      JSON.stringify({ data: [{ id: "ci/model-a", context_length: 64000 }] }),
+      JSON.stringify({
+        data: [
+          {
+            id: "ci/model-a",
+            context_length: 64000,
+            capabilities: { reasoning: true },
+          },
+        ],
+      }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     );
   };
@@ -274,4 +364,6 @@ test("refreshModels fetches and persists catalog with stored API key and falls b
   assert.equal(requests.length, 1);
   assert.equal(offline.length, 1);
   assert.equal(offline[0].id, "ci/model-a");
+  assert.equal(offline[0].reasoning, true);
+  assert.equal(offline[0].thinkingLevelMap?.xhigh, "xhigh");
 });

@@ -14,16 +14,32 @@ function formatMap(counts: Record<string, number>) {
   return entries.length ? entries.map(([key, count]) => `${key}=${count}`).join(", ") : "none";
 }
 
+const AUTO_STATUS_KEY = "harness-auto";
+
+function formatAutoStatus(model: { provider: string; id: string }, thinkingLevel: string) {
+  return `auto: ${model.provider}/${model.id} (${thinkingLevel})`;
+}
+
 export default function registerInteractiveRouter(pi: ExtensionAPI) {
   pi.registerVirtualModel({
     provider: "harness",
     id: "auto",
     name: "Harness Auto",
-    thinkingLevels: ["medium"],
+    thinkingLevels: ["off", "low", "medium", "high", "xhigh"],
     async route(request, ctx) {
       const config = await loadConfig();
-      return routeInteractive(config, ctx.modelRegistry, request);
+      const routed = await routeInteractive(config, ctx.modelRegistry, request);
+      if (ctx.hasUI && typeof ctx.ui?.setStatus === "function") {
+        ctx.ui.setStatus(AUTO_STATUS_KEY, formatAutoStatus(routed.model, routed.thinkingLevel));
+      }
+      return routed;
     }
+  });
+
+  pi.on("model_select", (event, ctx) => {
+    if (!ctx.hasUI || typeof ctx.ui?.setStatus !== "function") return;
+    const isAuto = event.model?.provider === "harness" && event.model?.id === "auto";
+    if (!isAuto) ctx.ui.setStatus(AUTO_STATUS_KEY, undefined);
   });
 
   pi.registerCommand("routing-stats", {

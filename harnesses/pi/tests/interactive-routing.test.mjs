@@ -16,7 +16,7 @@ function fixture(answers = []) {
     routing: {
       confidenceThreshold: 0.75,
       fallbackTier: "medium",
-      hardEscalateCategories: ["security", "debugging", "multi_file_refactor", "architecture"],
+      hardEscalateCategories: ["security", "multi_file_refactor", "architecture"],
     },
     roles: { explorer: "fast" },
     tiers: Object.fromEntries(["fast", "medium", "frontier"].map(id => [id, { class: id, models: [`test/${id}`] }]))
@@ -39,13 +39,49 @@ function fixture(answers = []) {
 }
 const request = { reason: "user", messages: [{ role: "user", content: "Help with this task" }] };
 
-for (const tier of ["fast", "medium", "frontier"]) test(`routes a prompt to ${tier}`, async () => {
+for (const [tier, expectedThinking] of [["fast", "low"], ["medium", "medium"], ["frontier", "high"]]) test(`routes a prompt to ${tier}`, async () => {
   const f = fixture([tier]);
-  assert.equal((await routeInteractive(f.config, f.registry, request, { log: false })).model.id, tier);
+  const routed = await routeInteractive(f.config, f.registry, request, { log: false });
+  assert.equal(routed.model.id, tier);
+  assert.equal(routed.thinkingLevel, expectedThinking);
 });
-test("escalates to frontier when confidence is below threshold", async () => {
-  const f = fixture([{ tier: "fast", category: "explanation", confidence: 0.5, reason: "ambiguous" }]);
-  assert.equal((await routeInteractive(f.config, f.registry, request, { log: false })).model.id, "frontier");
+test("respects explicit thinkingLevel override and clamps to model support", async () => {
+  const f = fixture(["fast", "frontier", "medium"]);
+  // Model with xhigh support honors xhigh override
+  f.models[0].thinkingLevelMap = { low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: null };
+  assert.equal(
+    (await routeInteractive(f.config, f.registry, { ...request, thinkingLevel: "xhigh" }, { log: false })).thinkingLevel,
+    "xhigh",
+  );
+  // Model without xhigh clamps xhigh down to high
+  assert.equal(
+    (await routeInteractive(f.config, f.registry, { ...request, thinkingLevel: "xhigh" }, { log: false })).thinkingLevel,
+    "high",
+  );
+  // Non-reasoning model always gets off
+  f.models[1].reasoning = false;
+  assert.equal(
+    (await routeInteractive(f.config, f.registry, { ...request, thinkingLevel: "high" }, { log: false })).thinkingLevel,
+    "off",
+  );
+});
+test("steps low-confidence fast to medium and low-confidence medium to frontier", async () => {
+  const f = fixture([
+    { tier: "fast", category: "explanation", confidence: 0.5, reason: "ambiguous" },
+    { tier: "medium", category: "explanation", confidence: 0.5, reason: "still ambiguous" },
+  ]);
+  const first = await routeInteractive(f.config, f.registry, request, { log: false });
+  assert.equal(first.model.id, "medium");
+  assert.equal(first.thinkingLevel, "medium");
+  const second = await routeInteractive(f.config, f.registry, request, { log: false });
+  assert.equal(second.model.id, "frontier");
+  assert.equal(second.thinkingLevel, "high");
+});
+test("keeps debugging at medium instead of hard-escalating to frontier", async () => {
+  const f = fixture([{ tier: "medium", category: "debugging", confidence: 0.9, reason: "single error" }]);
+  const routed = await routeInteractive(f.config, f.registry, request, { log: false });
+  assert.equal(routed.model.id, "medium");
+  assert.equal(routed.thinkingLevel, "medium");
 });
 test("escalates to frontier for hard-escalate categories", async () => {
   const f = fixture([{ tier: "medium", category: "security", confidence: 0.99, reason: "auth review" }]);
@@ -129,6 +165,7 @@ test("extension registers harness/auto and /routing-stats without session_start 
     setModel: async () => assert.fail("should never auto-switch models on session_start")
   });
   assert.equal(definition.provider + "/" + definition.id, "harness/auto");
+  assert.deepEqual(definition.thinkingLevels, ["off", "low", "medium", "high", "xhigh"]);
   assert.equal(hooks.includes("session_start"), false);
   assert.ok(commands.has("routing-stats"));
 });

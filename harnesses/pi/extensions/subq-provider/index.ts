@@ -9,6 +9,16 @@ const FAR_FUTURE = 253402300799000; // API keys do not expire
 
 const zeroCost = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
 
+const savantThinkingLevelMap = {
+  off: null,
+  minimal: null,
+  low: "low",
+  medium: "medium",
+  high: "high",
+  xhigh: "xhigh",
+  max: null,
+};
+
 export default function registerSubq(pi: ExtensionAPI) {
   pi.registerProvider(PROVIDER_ID, {
     name: "SubQ",
@@ -20,7 +30,8 @@ export default function registerSubq(pi: ExtensionAPI) {
         type: "chat",
         id: "subq-savant-latest",
         name: "SubQ Savant (latest)",
-        reasoning: false,
+        reasoning: true,
+        thinkingLevelMap: savantThinkingLevelMap,
         input: ["text", "image"],
         cost: zeroCost,
         contextWindow: 4_000_000,
@@ -30,7 +41,8 @@ export default function registerSubq(pi: ExtensionAPI) {
         type: "chat",
         id: "subq-savant-1.4",
         name: "SubQ Savant 1.4",
-        reasoning: false,
+        reasoning: true,
+        thinkingLevelMap: savantThinkingLevelMap,
         input: ["text", "image"],
         cost: zeroCost,
         contextWindow: 4_000_000,

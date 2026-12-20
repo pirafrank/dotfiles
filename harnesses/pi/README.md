@@ -175,16 +175,22 @@ routing.
 On each new user turn, `askTriage` asks `selectorModel` (`litellm/ubai-fast`)
 for `{ tier, category, confidence, reason }`. Requests are escalated to
 `frontier` when `category` is in `routing.hardEscalateCategories` (`security`,
-`debugging`, `multi_file_refactor`, `architecture`) or when `confidence` is
-below `routing.confidenceThreshold` (`0.75`). Classification failures fall back
-to `routing.fallbackTier` (`medium`); model-selection failures use the first
-available candidate in the selected tier. If that tier has no available models,
-routing reports an error. Tool continuations, retries, and compaction retain the
-previous physical model. Selection adds up to two selector requests per user
-turn. Decisions (for both `harness/auto` and graph `runWithTier`) are logged to
+`multi_file_refactor`, `architecture`). When `confidence` is below
+`routing.confidenceThreshold` (`0.75`), `fast` steps up to `medium` (or
+`frontier` if `medium` has no eligible models) and `medium` steps up to
+`frontier`. Classification failures fall back to `routing.fallbackTier`
+(`medium`); model-selection failures use the first available candidate in the
+selected tier. If that tier has no available models, routing reports an error.
+Thinking level defaults by tier (`fast` → `low`, `medium` → `medium`,
+`frontier` → `high`), honors explicit `/thinking` overrides other than `medium`,
+and clamps to what the selected model supports (`off` for non-reasoning models).
+Tool continuations, retries, and compaction retain the previous physical model.
+Selection adds up to two selector requests per user turn. Decisions (for both
+`harness/auto` and graph `runWithTier`) are logged to
 `~/.pi/agent/state/harness/routing_log.jsonl`; inspect them with
-`/routing-stats`. Pi displays the physical model in its footer and transcript.
-Provider failures follow Pi's normal retry behavior.
+`/routing-stats`. The status bar shows `auto: <provider>/<model> (<thinkingLevel>)`
+while `harness/auto` is active, and Pi displays the physical model in its footer
+and transcript. Provider failures follow Pi's normal retry behavior.
 
 ### Command aliases
 
@@ -215,6 +221,13 @@ The owned extension layer provides:
 - bounded edit/review loops, deterministic outcome branches, and a constrained
   model route decision only when graph conditions leave no single route;
 - shared role, skill, prompt, and charter discovery from `pirafrank/skills`.
+
+`extensions/interactive-router` is kept separate from `extensions/harness` so
+interactive routing (`harness/auto` and `/routing-stats`) can be enabled or
+disabled independently in `settings.json` (for example, when using
+`pi-router/auto` from `pi-model-auto`) without disabling the core harness
+tools, permissions, delegation, or graph routing. Under the hood, both share
+`harness.json`, `lib/model-selection.mjs`, and `lib/routing-log.mjs`.
 
 #### Delegated agents and permissions
 
