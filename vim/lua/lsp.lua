@@ -10,22 +10,27 @@ require("mason").setup({
     }
   }
 })
+local ensure_installed = {
+  "rust_analyzer",
+  "gh_actions_ls",
+  "basedpyright",
+  "ruff",
+  "terraformls",
+  "jdtls",
+  "dockerls",
+  "bashls",
+  "yamlls",
+  "lua_ls",
+  "sqlls",
+}
+if vim.fn.executable("go") == 1 then
+  table.insert(ensure_installed, "gopls")
+end
+if vim.fn.executable("gem") == 1 then
+  table.insert(ensure_installed, "ruby_lsp")
+end
 require("mason-lspconfig").setup({
-  ensure_installed = {
-    "rust_analyzer",
-    "gh_actions_ls",
-    "gopls",
-    "basedpyright",
-    "ruff",
-    "ruby_lsp",
-    "terraformls",
-    "jdtls",
-    "dockerls",
-    "bashls",
-    "yamlls",
-    "lua_ls",
-    "sqlls",
-  },
+  ensure_installed = ensure_installed,
 })
 
 -- vim diagnostics
@@ -47,8 +52,6 @@ vim.diagnostic.config({
 -- After setting up mason-lspconfig you may set up servers via lspconfig,
 -- so this file needs to be required before setting up language servers.
 
-local tsb = require('telescope.builtin')
-
 -- Toggle virtual text on and off
 vim.api.nvim_create_user_command('LspToggleVirtualText', function()
   local config = vim.diagnostic.get_config()
@@ -63,7 +66,7 @@ end, { desc = "Go to declaration" })
 
 -- Go to type definition
 vim.api.nvim_create_user_command('LspGoToTypeDefinition', function()
-  tsb.lsp_type_definitions()
+  require('telescope.builtin').lsp_type_definitions()
 end, { desc = "Go to type definition" })
 
 -- Go to implementation
@@ -73,21 +76,21 @@ end, { desc = "Go to implementation" })
 
 -- List and search document symbols
 vim.api.nvim_create_user_command('LspDocumentSymbols', function()
-  tsb.lsp_document_symbols()
+  require('telescope.builtin').lsp_document_symbols()
 end, { desc = "List and search document symbols" })
 
 -- *** Seach commands ***
 
 -- Find references
 vim.api.nvim_create_user_command('LspFindReferences', function()
-  tsb.lsp_references()
+  require('telescope.builtin').lsp_references()
 end, { desc = "Find references" })
 
 -- Workspace symbol search
 vim.api.nvim_create_user_command('LspSearchWorkspaceSymbols', function()
   vim.ui.input({ prompt = 'Enter query: ' }, function(query)
     if query then
-      tsb.lsp_workspace_symbols({ query = query })
+      require('telescope.builtin').lsp_workspace_symbols({ query = query })
     end
   end)
 end, { desc = "Search symbol in Workspace" })
@@ -96,7 +99,7 @@ end, { desc = "Search symbol in Workspace" })
 
 -- Show all diagnostics
 vim.api.nvim_create_user_command('LspDiagnostics', function()
-  tsb.diagnostics()
+  require('telescope.builtin').diagnostics()
 end, { desc = "Show all diagnostics" })
 
 -- Show inline diagnostics

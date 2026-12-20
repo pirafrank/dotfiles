@@ -3,6 +3,10 @@
 " load basic functions
 source ~/dotfiles/vim/common/require.vim
 
+if is_nvim
+  lua if vim.loader then vim.loader.enable() end
+endif
+
 " Lazy loading
 " From https://github.com/junegunn/vim-plug/wiki/faq#conditional-activation
 function! Cond(cond, ...)

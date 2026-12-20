@@ -61,12 +61,15 @@ Set-Alias gitc git-crypt
 Set-Alias ydl youtube-dl
 Set-Alias py python
 Set-Alias py3 python3
+Set-Alias terra terraform
 
-# git worktree aliases
-Set-Alias gwb 'git worktree add -b'
-Set-Alias gwr 'git worktree remove'
-Set-Alias gwp 'git worktree prune'
-Set-Alias gwre 'git worktree repair'
+# git worktree helpers (shared lazy-loaded file; replaces invalid Set-Alias entries)
+Register-LazyCommand -Name gwa  -SourceFile 'git-worktree.ps1'
+Register-LazyCommand -Name gwb  -SourceFile 'git-worktree.ps1'
+Register-LazyCommand -Name gwj  -SourceFile 'git-worktree.ps1'
+Register-LazyCommand -Name gwr  -SourceFile 'git-worktree.ps1'
+Register-LazyCommand -Name gwp  -SourceFile 'git-worktree.ps1'
+Register-LazyCommand -Name gwre -SourceFile 'git-worktree.ps1'
 
 Register-LazyCommand -Name gg                -SourceFile 'gg.ps1'
 Register-LazyCommand -Name gwl               -SourceFile 'gwl.ps1'
@@ -85,10 +88,40 @@ Register-LazyCommand -Name Get-Detailed-List -SourceFile 'Get-Detailed-List.ps1'
 Register-LazyCommand -Name reload            -SourceFile 'reload.ps1'
 Register-LazyCommand -Name yy                -SourceFile 'yy.ps1'
 Register-LazyCommand -Name codex-enterprise  -SourceFile 'codex-enterprise.ps1'
+Register-LazyCommand -Name dotup             -SourceFile 'dotup.ps1'
+Register-LazyCommand -Name ghlr              -SourceFile 'ghlr.ps1'
+Register-LazyCommand -Name gitignore         -SourceFile 'gitignore.ps1'
+Register-LazyCommand -Name fp                -SourceFile 'fp.ps1'
+Register-LazyCommand -Name cs                -SourceFile 'cs.ps1'
+Register-LazyCommand -Name wth               -SourceFile 'wth.ps1'
+Register-LazyCommand -Name rates             -SourceFile 'rates.ps1'
+Register-LazyCommand -Name aws_tokens_clean  -SourceFile 'aws_tokens_clean.ps1'
+Register-LazyCommand -Name rat               -SourceFile 'rat.ps1'
+Register-LazyCommand -Name vi                -SourceFile 'vi.ps1'
+Register-LazyCommand -Name png2jpg           -SourceFile 'png2jpg.ps1'
+Register-LazyCommand -Name termcolors        -SourceFile 'termcolors.ps1'
+Register-LazyCommand -Name zj                -SourceFile 'zj.ps1'
+Register-LazyCommand -Name kustomize         -SourceFile 'kustomize.ps1'
+Register-LazyCommand -Name kust              -SourceFile 'kustomize.ps1'
 Set-Alias symlink Invoke-Symlink
 
 # bat output style
 $env:BAT_STYLE = "changes,header,numbers,snip"
+
+# ripgrep config
+$env:RIPGREP_CONFIG_PATH = Join-Path $script:DotfilesRoot 'rg\.ripgreprc'
+
+# fzf defaults
+$env:FZF_DEFAULT_OPTS = '--layout=reverse'
+$env:FZF_DEFAULT_COMMAND = 'fd --type f --hidden --follow --exclude={.git,.idea,.sass-cache,node_modules,build,.rustup,.cache}'
+
+# zellij custom config path
+$env:ZELLIJ_CONFIG_DIR = Join-Path $script:DotfilesRoot 'zellij'
+
+# switch EDITOR to nvim when installed
+if (Get-Command nvim -CommandType Application -ErrorAction SilentlyContinue) {
+    $env:EDITOR = 'nvim'
+}
 
 $OutputEncoding = [console]::InputEncoding = [console]::OutputEncoding = New-Object System.Text.UTF8Encoding
 

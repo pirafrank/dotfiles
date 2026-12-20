@@ -82,10 +82,13 @@ if ok and type(treesitter.install) == 'function' then
   })
 else
   -- Backward-compatible path for the legacy master branch during plugin updates.
+  -- On Windows, skip startup ensure_installed/auto_install because nvim-treesitter
+  -- passes forward-slash stdpath('data') paths to cmd.exe rmdir ("Invalid switch - Users").
+  local is_win = vim.fn.has('win32') == 1
   require('nvim-treesitter.configs').setup {
-    ensure_installed = parsers,
+    ensure_installed = is_win and {} or parsers,
     sync_install = false,
-    auto_install = true,
+    auto_install = not is_win,
     ignore_install = {},
     highlight = {
       enable = true,
