@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""List Rust versions installable via rustup.
+
+rustup has no built-in command to enumerate remote-installable versions,
+so this queries the rust-lang/rust GitHub releases API (the source of truth
+that mirrors what rustup serves from static.rust-lang.org/dist/).
+
+Usage:
+  rustup-installable              # latest 20 stable versions, newest first
+  rustup-installable -n 50        # latest 50
+  rustup-installable --all        # every published version
+  rustup-installable --prerelease # include pre-releases (beta/RC tags)
+  rustup-installable --cmd        # emit ready-to-run rustup commands
+
+Any version listed here can be installed with:
+  rustup toolchain install <version>
+"""
+
+import argparse
+import json
+import re
+import sys
+import urllib.error
+import urllib.request
+
+API_URL = "https://api.github.com/repos/rust-lang/rust/releases?per_page=100"
+MAX_PAGES = 50  # safety bound: 100 releases/page -> 5000 max
+
+# Prefix match (allows suffixes like -beta.1 / -alpha); used as the sort key
+# and to accept pre-release tags when --prerelease is set.
+SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)")
+# Strict full match: only clean X.Y.Z stable tags (no suffix, no two-part
+# legacy tags like "0.1"). Used for the default listing.
+STABLE_RE = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+def fetch_releases():
+    """Fetch all releases, following GitHub's Link-header pagination."""
+    releases = []
+    url = API_URL
+    for _ in range(MAX_PAGES):
+        req = urllib.request.Request(url, headers={"User-Agent": "rustup-installable"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.load(resp)
+                link = resp.headers.get("Link", "")
+        except urllib.error.HTTPError as e:
+            sys.exit(f"error: GitHub API returned HTTP {e.code} for {url}")
+        except urllib.error.URLError as e:
+            sys.exit(f"error: network failure: {e.reason}")
+
+        releases.extend(data)
+
+        # Follow rel="next" if present
+        nxt = None
+        for part in link.split(","):
+            if 'rel="next"' in part:
+                nxt = part.split(";")[0].strip().strip("<>")
+        if not nxt:
+            break
+        url = nxt
+    return releases
+
+
+def version_key(tag):
+    """Sort key: proper X.Y.Z semver sorts highest; legacy/non-semver tags
+    (e.g. two-part '0.1') sort last. With reverse=True the newest semver
+    versions come first."""
+    m = SEMVER_RE.match(tag)
+    if m:
+        return (1, int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    return (0, 0, 0, 0)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="List Rust versions installable via rustup "
+                    "(from the rust-lang/rust GitHub releases API)."
+    )
+    parser.add_argument("-n", "--limit", type=int, default=20,
+                        help="number of versions to show (default: 20)")
+    parser.add_argument("--all", action="store_true",
+                        help="list every published version, ignoring --limit")
+    parser.add_argument("--prerelease", action="store_true",
+                        help="include pre-releases (betas, RCs)")
+    parser.add_argument("--cmd", action="store_true",
+                        help="print 'rustup toolchain install <version>' lines")
+    args = parser.parse_args()
+
+    releases = fetch_releases()
+
+    versions = []
+    for r in releases:
+        if r.get("draft"):
+            continue
+        if r.get("prerelease") and not args.prerelease:
+            continue
+        tag = r.get("tag_name", "").strip()
+        if not tag:
+            continue
+        # Default: only clean X.Y.Z stable tags (drops legacy two-part tags
+        # like "0.1" and suffixed tags like "1.0.0-alpha"). With --prerelease,
+        # also accept semver-prefixed tags (beta/RC/alpha).
+        if args.prerelease:
+            if SEMVER_RE.match(tag):
+                versions.append(tag)
+        elif STABLE_RE.match(tag):
+            versions.append(tag)
+
+    if not versions:
+        sys.exit("error: no versions found (API returned nothing usable)")
+
+    versions.sort(key=version_key, reverse=True)
+
+    if not args.all:
+        versions = versions[: args.limit]
+
+    if args.cmd:
+        for v in versions:
+            print(f"rustup toolchain install {v}")
+    else:
+        for v in versions:
+            print(v)
+        print(f"\n{len(versions)} version(s) shown. "
+              f"Install any with: rustup toolchain install <version>",
+              file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
