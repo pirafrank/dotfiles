@@ -11,7 +11,8 @@
     "extensions/provider-toggle",
     "extensions/cheaper-inference-provider",
     "extensions/openuncensored-provider",
-    "extensions/subq-provider"
+    "extensions/subq-provider",
+    "extensions/verda-provider"
   ],
   "defaultTools": [
     "+codemode"
@@ -75,7 +76,7 @@
   ],
   "defaultProvider": "litellm",
   "defaultModel": "local-loaded",
-  "lastChangelogVersion": "1.10.0",
+  "lastChangelogVersion": "1.11.0",
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-web-access@0.27.0\",\"scope\":\"user\"}": "0.27.0",
     "{\"source\":\"npm:@andrewjacop/pi-herdr@0.4.0\",\"scope\":\"user\"}": "0.4.0",
@@ -88,7 +89,8 @@
     "{\"source\":\"npm:pi-model-auto@0.3.0\",\"scope\":\"user\"}": "0.3.0",
     "{\"source\":\"npm:pi-autoresearch\",\"scope\":\"user\"}": "2.4.0",
     "{\"source\":\"npm:pi-autoresearch@2.4.0\",\"scope\":\"user\"}": "2.4.0",
-    "{\"source\":\"npm:@tian.zuo/pi-usage\",\"scope\":\"user\"}": "0.5.1"
+    "{\"source\":\"npm:@tian.zuo/pi-usage\",\"scope\":\"user\"}": "0.5.1",
+    "{\"source\":\"npm:@tian.zuo/pi-usage@0.5.1\",\"scope\":\"user\"}": "0.5.1"
   },
   "terminal": {
     "showTerminalProgress": true

@@ -140,6 +140,42 @@ meter (for example `codex 60% wk`, `deepseek ¥27.00`), refreshed at most every
 five minutes. Usage is read from magpie first when installed, otherwise from the
 credentials pi saved via `/login`.
 
+The `@andrewjacop/pi-herdr` package (0.4.0) lets a primary Pi session spawn,
+monitor, steer, and collect results from other AI agent CLIs (`pi`, `claude`,
+`codex`, `opencode`) running in visible **Herdr TUI** (`herdr`) split panes.
+It requires the `herdr` TUI binary on `PATH` (for example on Linux or WSL2).
+The Windows Herdr desktop app and Herdr Core (`herdr-app`, `herdr-core`, `hc`)
+are a separate runtime and do not provide `herdr`, so Windows sessions emit a
+warning that `herdr` was not found on `PATH`.
+
+Example usage on Linux/WSL2:
+
+```sh
+# Verify the TUI binary is installed and on PATH
+which herdr
+herdr --version
+
+# Launch Herdr in your repo, then start pi inside a Herdr pane
+cd ~/my-project
+herdr
+pi
+```
+
+Once inside a Herdr pane, ask Pi to delegate work in plain language—it calls
+the Herdr tools behind the scenes:
+
+- **Parallel implementation and review:**
+  > Spawn a `claude` pane to review `src/auth.ts` for edge cases and a `codex`
+  > pane to write unit tests in `src/auth.test.ts`. Wait for both to finish,
+  > then summarize the findings and fix anything real.
+- **Background refactor while you keep working:**
+  > Open another `pi` pane to refactor `src/logging.ts` to structured JSON logs.
+  > Let me know when it's done so I can review its summary.
+- **Live supervision and steering:** Because each worker runs in a visible
+  Herdr split pane, you can watch it in real time, jump in if it gets
+  `blocked` waiting for input or goes off track, and let the main Pi session
+  wait for and harvest its final output.
+
 ### MCP servers and private settings
 
 Configure user-level MCP servers in `~/.pi/agent/mcp.json`. Pi also supports
