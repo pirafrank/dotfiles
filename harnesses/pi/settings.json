@@ -71,7 +71,7 @@
     "npm:pi-provider-litellm@3.4.0",
     "npm:@steveimm/pi-change-dir@0.2.0",
     "npm:pi-autoresearch@2.4.0",
-    "npm:@tian.zuo/pi-usage"
+    "npm:@tian.zuo/pi-usage@0.5.1"
   ],
   "defaultProvider": "litellm",
   "defaultModel": "local-loaded",
