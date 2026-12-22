@@ -1,6 +1,6 @@
 function Initialize-Fnm {
-    if ($script:FnmInitialized) { return }
-    $script:FnmInitialized = $true
+    if ((Test-Path -Path 'Variable:Global:FnmInitialized') -and $global:FnmInitialized) { return }
+    $global:FnmInitialized = $true
 
     # fnm is itself lazy-wrapped by the profile. Resolve the real executable
     # before invoking it, otherwise fnm env recurses into this wrapper.

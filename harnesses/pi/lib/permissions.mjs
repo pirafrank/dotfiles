@@ -1,5 +1,12 @@
 import { realpathSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+
+function expandHome(path, base) {
+  return path.startsWith("~/") || path.startsWith("~\\")
+    ? resolve(homedir(), path.slice(2))
+    : resolve(base, path);
+}
 
 const ask = (reason) => ({ action: "ask", reason });
 const allow = (reason) => ({ action: "allow", reason });
@@ -70,8 +77,8 @@ function shellTokens(command) {
 
 function pathArguments(words, cwd) {
   return words.map((word) => word.replace(/^--[^=]+=/, ""))
-    .filter((word) => word && (word === ".." || word.includes("/")))
-    .map((word) => word.startsWith("~/") ? resolve(process.env.HOME ?? "", word.slice(2)) : resolve(cwd, word));
+    .filter((word) => word && (word === ".." || word.includes("/") || word.includes("\\")))
+    .map((word) => expandHome(word, cwd));
 }
 
 function classifyCommand(words, cwd, writeRoots, readDirs) {
@@ -107,7 +114,7 @@ function classifyAcceptEditsFallback(command, cwd, writeRoots) {
   const leadingCd = command.trimStart().match(/^cd\s+(?:'([^']+)'|"([^"$`\\]+)"|([^\s;&|\n$`\\]+))(?:\s*(?:;|&&|\|\||\n)|$)/);
   if (leadingCd) {
     const rawTarget = leadingCd[1] ?? leadingCd[2] ?? leadingCd[3];
-    const target = rawTarget.startsWith("~/") ? resolve(process.env.HOME ?? "", rawTarget.slice(2)) : resolve(cwd, rawTarget);
+    const target = expandHome(rawTarget, cwd);
     try {
       if (credentialPath.test(canonicalPath(target)) || !isWithin(target, writeRoots)) {
         return ask("directory change is outside the current or added directories, or accesses credentials");
@@ -169,8 +176,8 @@ export function classifyBash(command, cwd = process.cwd(), addedDirs = [], readD
     let successfulDirs = directories;
     for (const redirect of redirects) {
       for (const dir of directories) {
-        const path = redirect.path.startsWith("~/") ? resolve(process.env.HOME ?? "", redirect.path.slice(2)) : resolve(dir, redirect.path);
-        if (path === "/dev/null") continue;
+        const path = expandHome(redirect.path, dir);
+        if (redirect.path === "/dev/null" || path === "/dev/null") continue;
         try {
           const target = canonicalPath(path);
           const roots = redirect.read ? [...writeRoots, ...readRoots] : writeRoots;
@@ -180,7 +187,7 @@ export function classifyBash(command, cwd = process.cwd(), addedDirs = [], readD
     }
     if (words[0] === "cd") {
       if (previousOp === "|" || token?.op === "|" || words.length !== 2 || words[1].startsWith("-") || !words[1]) return ask("ambiguous directory change");
-      const targets = directories.map((dir) => words[1].startsWith("~/") ? resolve(process.env.HOME ?? "", words[1].slice(2)) : resolve(dir, words[1]));
+      const targets = directories.map((dir) => expandHome(words[1], dir));
       try {
         if (targets.some((target) => credentialPath.test(canonicalPath(target)) || !isWithin(target, writeRoots))) return ask("directory change is outside the current or added directories, or accesses credentials");
       } catch { return ask("cannot resolve directory change safely"); }
@@ -197,6 +204,48 @@ export function classifyBash(command, cwd = process.cwd(), addedDirs = [], readD
     words = []; redirects = []; previousOp = token?.op ?? null;
   }
   return allow("shell commands are scoped to the current or added directories");
+}
+
+const psRiskyCmd = /\b(?:remove-item|del|erase|rd|rmdir|ri|rm|clear-content|clc|set-content|sc|add-content|ac|out-file|new-item|ni|copy-item|cpi|move-item|mi|rename-item|rni|invoke-expression|iex|invoke-webrequest|iwr|invoke-restmethod|irm|curl|wget|start-process|saps|stop-process|spps|set-executionpolicy|sudo|runas|pwsh|powershell|cmd|bash|sh|zsh|fish|eval|exec|xargs|ssh|scp|sftp)\b/i;
+
+export function classifyPowerShell(command, cwd = process.cwd(), addedDirs = [], readDirs = [], options = {}) {
+  const policy = options.policy ?? "scoped";
+  if (policy === "auto") return classifyAutoBash(command);
+  if (typeof command !== "string" || !command.trim()) return ask("empty or invalid shell command");
+  if (credentialPath.test(command)) return ask("credential access in shell command");
+  if (psRiskyCmd.test(command)) return ask("privileged, destructive, external, or indirect PowerShell operation");
+  if (gitOrPackageMutateCmd.test(command)) return ask("Git or package operation can affect state outside the selected directories");
+  const trimmed = command.trim();
+  const writeRoots = [cwd, ...addedDirs].map((root) => resolve(root));
+  const readRoots = [...writeRoots, ...readDirs.map((root) => resolve(root))];
+  if (/[`{}()]|\$\(|\$[A-Za-z_]/.test(trimmed)) {
+    return policy === "accept-edits"
+      ? allow("accepted local PowerShell command with expansions")
+      : ask("unsupported PowerShell syntax or expansion");
+  }
+  const segments = trimmed.split(/\s*(?:;|&&|\|\||\||\n)\s*/).filter(Boolean);
+  if (!segments.length) return ask("empty shell command");
+  for (const segment of segments) {
+    const tokens = shellTokens(segment.replace(/\\/g, "/"));
+    if (!tokens || !tokens.length) return ask("unsupported PowerShell syntax");
+    const words = tokens.filter((token) => token.word).map((token) => token.word);
+    if (tokens.some((token) => token.redirect)) return ask("PowerShell redirection requires review");
+    if (!words.length) return ask("incomplete PowerShell command");
+    const plain = words.join(" ");
+    const safeReadOnly = /^(?:(?:get-location|pwd|get-childitem|gci|ls|dir|get-content|gc|cat|select-string|sls|test-path|resolve-path)\b|git\s+(?:status|diff|log|show|ls-files)\b|(?:node|npm|pi|python3?|cargo)\s+--version\b)/i.test(plain);
+    const safeRecipe = /^(?:npm\s+(?:test|run\s+(?:check|test|build|lint))|cargo\s+(?:check|test)|just\s+(?:check|test))$/i.test(plain);
+    if (!safeReadOnly && !safeRecipe) return ask("unclassified PowerShell operation");
+    const roots = safeReadOnly ? readRoots : writeRoots;
+    for (const path of pathArguments(words, cwd)) {
+      try {
+        if (credentialPath.test(canonicalPath(path))) return ask("credential access through a symlink");
+        if (!isWithin(path, roots)) return ask(`path is outside the current or added directories: ${path}`);
+      } catch {
+        return ask("cannot resolve shell path safely");
+      }
+    }
+  }
+  return allow("PowerShell command is scoped to the current or added directories");
 }
 
 function canonicalPath(path) {
@@ -225,7 +274,11 @@ export function classifyToolCall(toolName, input = {}, cwd = process.cwd(), opti
     }
     return allow("auto mode");
   }
-  if (["bash", "powershell", "shell", "exec", "exec_command"].includes(toolName)) return toolName === "bash" ? classifyBash(input.command, cwd, input.addedDirs ?? [], input.readDirs ?? [], { policy }) : ask("alternate shell requires review");
+  if (["bash", "powershell", "shell", "exec", "exec_command"].includes(toolName)) {
+    if (toolName === "bash") return classifyBash(input.command, cwd, input.addedDirs ?? [], input.readDirs ?? [], { policy });
+    if (toolName === "powershell") return classifyPowerShell(input.command, cwd, input.addedDirs ?? [], input.readDirs ?? [], { policy });
+    return ask("alternate shell requires review");
+  }
   const roots = [cwd, ...(input.addedDirs ?? [])].map((root) => resolve(root));
   const readRoots = [...roots, ...(input.readDirs ?? []).map((root) => resolve(root))];
   if (["read", "grep", "find", "ls"].includes(toolName)) {

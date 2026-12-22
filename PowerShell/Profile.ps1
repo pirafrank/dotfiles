@@ -23,11 +23,14 @@ function Register-LazyFnmCommand {
     param([Parameter(Mandatory)][string]$Name)
     $path = (Join-Path $script:FunctionsRoot 'fnm.ps1') -replace "'", "''"
     $sb = [scriptblock]::Create(@"
-param([Parameter(ValueFromRemainingArguments=`$true)][object[]]`$args)
 . '$path'
 Initialize-Fnm
 `$command = Get-Command '$Name' -CommandType Application -ErrorAction Stop | Select-Object -First 1
-& `$command.Source @args
+if (`$MyInvocation.ExpectingInput) {
+    `$input | & `$command.Source @args
+} else {
+    & `$command.Source @args
+}
 "@)
     Set-Item "function:global:$Name" -Value $sb
 }

@@ -12,12 +12,37 @@ test("asks for commits, installs, and external shell pipelines", () => {
 
 test("asks for protected commands in compounds, alternate shells, credentials, MCP, and unknown tools", () => {
   for (const command of ["git status; git push", "git status && rm file", "git diff --output=x", "git diff --output x", "rg --pre=python x", "cat ~/.ssh/id_rsa", "node -e 'doSomething()'", "curl https://example.com", "git reset --hard", "git push"]) assert.equal(classifyBash(command).action, "ask", command);
-  for (const tool of ["powershell", "mcp__server__write", "custom_unknown"]) assert.equal(classifyToolCall(tool, { command: "Get-Content x" }).action, "ask");
+  for (const tool of ["shell", "exec", "mcp__server__write", "custom_unknown"]) assert.equal(classifyToolCall(tool, { command: "Get-Content x" }).action, "ask");
   assert.equal(classifyBash("git status").action, "allow");
   assert.equal(classifyBash("npm test").action, "allow");
   assert.equal(classifyToolCall("codemode").action, "allow");
   // A nested call receives the same classification as a direct call.
   assert.equal(classifyToolCall("mcp__server__write", { parentToolCallId: "code-1" }).action, "ask");
+});
+
+test("classifies PowerShell commands safely on Windows", () => {
+  const root = mkdtempSync(join(tmpdir(), "pi-ps-permissions-"));
+  try {
+    const cwd = join(root, "workspace");
+    mkdirSync(cwd);
+    for (const command of [
+      "git status",
+      "Get-ChildItem",
+      "Get-Content README.md",
+      "npm test",
+      "npm run check",
+    ]) assert.equal(classifyToolCall("powershell", { command }, cwd).action, "allow", command);
+    for (const command of [
+      "Remove-Item -Recurse -Force .",
+      "Invoke-Expression 'Write-Host hi'",
+      "Invoke-WebRequest https://example.com",
+      "Get-Content ~\\.ssh\\id_rsa",
+      "Get-Content ..\\outside\\secret.txt",
+      "git push origin main",
+    ]) assert.equal(classifyToolCall("powershell", { command }, cwd).action, "ask", command);
+    assert.equal(classifyToolCall("powershell", { command: "git commit -m 'x'" }, cwd, { policy: "auto" }).action, "allow");
+    assert.equal(classifyToolCall("powershell", { command: "Get-Content ~\\.ssh\\id_rsa" }, cwd, { policy: "auto" }).action, "ask");
+  } finally { rmSync(root, { recursive: true }); }
 });
 
 test("allows scoped Cargo inspection chains, pipelines, and stream redirection", () => {
