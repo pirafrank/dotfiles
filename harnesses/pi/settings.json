@@ -76,7 +76,7 @@
   ],
   "defaultProvider": "litellm",
   "defaultModel": "local-loaded",
-  "lastChangelogVersion": "1.11.0",
+  "lastChangelogVersion": "1.12.0",
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-web-access@0.27.0\",\"scope\":\"user\"}": "0.27.0",
     "{\"source\":\"npm:@andrewjacop/pi-herdr@0.4.0\",\"scope\":\"user\"}": "0.4.0",
@@ -125,7 +125,6 @@
     "litellm/claude-sonnet",
     "litellm/claude-haiku",
     "litellm/claude-opus",
-    "litellm/qwen38-27b",
     "litellm/gemma4-26b",
     "opencode/kimi-k3",
     "opencode/gpt-6-luna",
