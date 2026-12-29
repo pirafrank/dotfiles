@@ -130,6 +130,7 @@ alias kust='kustomize'
 
 # terraform
 alias terra='terraform'
+alias tf='terraform'
 
 # jekyll
 alias jk='bundle exec jekyll'
