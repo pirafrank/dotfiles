@@ -13,6 +13,11 @@
   when: ansible_facts['os_family'] == 'Darwin'
   tags: [system]
 
+- name: Install Neovim from the official release tarball
+  ansible.builtin.import_tasks: neovim.yml
+  when: software_install_nvim | bool
+  tags: [nvim]
+
 - name: Install VS Code on Debian/Ubuntu
   ansible.builtin.import_tasks: vscode.yml
   when:

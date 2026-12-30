@@ -15,6 +15,13 @@ software_rvm_root: "{{ user_home }}/.rvm"
 software_cargo_bin: "{{ user_home }}/.cargo/bin"
 software_gopath: "{{ user_home }}/.golang"
 
+software_nvim_install_dir: /opt
+software_nvim_force_update: false
+software_nvim_arch_map:
+  x86_64: x86_64
+  aarch64: arm64
+  arm64: arm64
+
 software_vscode_arch_map:
   x86_64: amd64
   aarch64: arm64

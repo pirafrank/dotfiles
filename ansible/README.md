@@ -137,6 +137,7 @@ ansible-playbook playbooks/workstation.yml
 | `software` | Everything installed by the software role |
 | `poof` | poof bootstrap + `software_poof_packages` |
 | `system` | apt packages (Debian) / Homebrew formulae + casks (macOS) |
+| `nvim` | Neovim official release tarball to `/opt` + `/usr/local/bin/nvim` |
 | `vscode` | VS Code apt repository and install on Debian/Ubuntu |
 | `docker` | Docker Engine installation and user group on Debian/Ubuntu |
 | `languages` | pyenv, jenv, goenv, nvm, rustup + cargo plugins, RVM, tfenv, gopls |
@@ -179,7 +180,7 @@ Installed through `pirafrank.poof.poof` (`state: present`):
 
 fzf, lazygit, eza, erdtree (`erd`), ripgrep (`rg`), fd, bat, delta, zoxide, yq,
 gh, rtk, just, xq, ipinfo, checkhealth, wtfutil, vault-conductor, zellij, yazi,
-lf, lazydocker, neovim, wasmtime, wasmer.
+lf, lazydocker, wasmtime, wasmer.
 
 `roles/software/tasks/poof.yml`:
 
@@ -228,7 +229,14 @@ Homebrew is searched at `/opt/homebrew/bin/brew` (Apple Silicon) and
 
 ### Editors and terminals
 
-- **Vim / Neovim**: `vim` via apt/Homebrew, `nvim` via poof.
+- **Vim / Neovim**: `vim` via apt/Homebrew; `nvim` from the official Neovim
+  release **`.tar.gz`** (never the AppImage) extracted to
+  `/opt/nvim-<platform>-<arch>` with `/usr/local/bin/nvim` symlinked to it.
+  Linux `x86_64` uses the exact `nvim-linux-x86_64.tar.gz` release asset;
+  `aarch64`/macOS architectures are mapped automatically. Installation is
+  idempotent (skipped when `/opt/.../bin/nvim` exists); set
+  `software_nvim_force_update: true` to download and replace with the latest
+  release on a rerun.
 - **VS Code**:
   - Debian/Ubuntu: Microsoft keyring at
     `/etc/apt/keyrings/microsoft.gpg`, repository in
@@ -409,6 +417,8 @@ Common switches in `inventory/group_vars/all/software.yml`:
 | `software_manage_poof` | `true` | Bootstrap poof and install poof packages |
 | `software_install_homebrew` | `true` | Bootstrap Homebrew on macOS when missing |
 | `software_install_vscode` | `true` | Install VS Code (apt repo on Linux, cask on macOS) |
+| `software_install_nvim` | `true` | Install Neovim from the official `.tar.gz` release |
+| `software_nvim_force_update` | `false` | Re-download latest Neovim and replace `/opt/nvim-*` |
 | `software_install_docker` | `true` | Install Docker Engine on Debian/Ubuntu |
 | `software_install_languages` | `true` | Install language managers/runtimes and cloud npm CLIs |
 | `software_install_ai` | `true` | Install `hc`, `pi`, `agy` |

@@ -12,6 +12,7 @@ verify_check_fonts: true
 verify_extra_paths:
   - "{{ poof_bin_dir }}"
   - "{{ user_home }}/.local/bin"
+  - "/usr/local/bin"
   - "{{ user_home }}/bin2"
   - "{{ dotfiles_root }}/bin"
   - "{{ user_home }}/.cargo/bin"

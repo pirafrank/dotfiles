@@ -6,6 +6,7 @@
 software_manage_poof: true
 software_install_homebrew: true
 software_install_vscode: true
+software_install_nvim: true
 software_install_docker: true
 software_install_languages: true
 software_install_ai: true
@@ -39,7 +40,6 @@ software_poof_packages:
   - sxyazi/yazi
   - gokcehan/lf
   - jesseduffield/lazydocker
-  - neovim/neovim
   - bytecodealliance/wasmtime
   - wasmerio/wasmer
 

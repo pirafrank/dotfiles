@@ -1,0 +1,71 @@
+---
+- name: Resolve Neovim platform and architecture
+  ansible.builtin.set_fact:
+    software_nvim_platform: >-
+      {{ 'macos' if ansible_facts['os_family'] == 'Darwin' else 'linux' }}
+    software_nvim_arch: >-
+      {{ software_nvim_arch_map[ansible_facts['architecture']] }}
+
+- name: Set Neovim release asset paths
+  ansible.builtin.set_fact:
+    software_nvim_asset: >-
+      nvim-{{ software_nvim_platform }}-{{ software_nvim_arch }}
+    software_nvim_install_path: >-
+      {{ software_nvim_install_dir }}/nvim-{{ software_nvim_platform }}-{{ software_nvim_arch }}
+    software_nvim_binary_path: >-
+      {{ software_nvim_install_dir }}/nvim-{{ software_nvim_platform }}-{{ software_nvim_arch }}/bin/nvim
+    software_nvim_archive_path: >-
+      {{ (ansible_env['TMPDIR'] | default('/tmp')) | regex_replace('/$', '') }}/nvim-{{ software_nvim_platform }}-{{ software_nvim_arch }}.tar.gz
+
+- name: Inspect existing Neovim installation
+  ansible.builtin.stat:
+    path: "{{ software_nvim_binary_path }}"
+  register: software_nvim_stat
+
+- name: Install Neovim from the official release tarball
+  when: >-
+    not (software_nvim_stat.stat.exists | default(false))
+    or (software_nvim_force_update | bool)
+  block:
+    - name: Download Neovim {{ software_nvim_asset }} archive
+      ansible.builtin.get_url:
+        url: >-
+          https://github.com/neovim/neovim/releases/latest/download/{{ software_nvim_asset }}.tar.gz
+        dest: "{{ software_nvim_archive_path }}"
+        mode: "0644"
+        force: true
+
+    - name: Ensure Neovim install directory exists
+      ansible.builtin.file:
+        path: "{{ software_nvim_install_dir }}"
+        state: directory
+        mode: "0755"
+      become: true
+
+    - name: Remove previous Neovim installation
+      ansible.builtin.file:
+        path: "{{ software_nvim_install_path }}"
+        state: absent
+      become: true
+
+    - name: Extract Neovim archive into {{ software_nvim_install_dir }}
+      ansible.builtin.unarchive:
+        src: "{{ software_nvim_archive_path }}"
+        dest: "{{ software_nvim_install_dir }}"
+        remote_src: true
+      become: true
+
+    - name: Ensure /usr/local/bin exists
+      ansible.builtin.file:
+        path: /usr/local/bin
+        state: directory
+        mode: "0755"
+      become: true
+
+    - name: Link /usr/local/bin/nvim to the Neovim binary
+      ansible.builtin.file:
+        src: "{{ software_nvim_install_path }}/bin/nvim"
+        dest: /usr/local/bin/nvim
+        state: link
+        force: true
+      become: true
