@@ -1,0 +1,59 @@
+---
+- name: Inspect Homebrew installations
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /opt/homebrew/bin/brew
+    - /usr/local/bin/brew
+  register: software_brew_stats
+
+- name: Detect Homebrew binary
+  ansible.builtin.set_fact:
+    software_brew_bin: >-
+      {{ (software_brew_stats.results | selectattr('stat.exists') | map(attribute='item') | list | first)
+         if (software_brew_stats.results | selectattr('stat.exists') | list | length > 0)
+         else '' }}
+
+- name: Install Homebrew
+  ansible.builtin.shell: >-
+    /bin/bash -c "$(curl -fsSL
+    https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  environment:
+    NONINTERACTIVE: "1"
+  when:
+    - software_install_homebrew | bool
+    - software_brew_bin | length == 0
+
+- name: Record Homebrew binary path
+  ansible.builtin.set_fact:
+    software_brew_bin: >-
+      {{ (software_brew_stats.results | selectattr('stat.exists') | map(attribute='item') | list | first)
+         if (software_brew_stats.results | selectattr('stat.exists') | list | length > 0)
+         else ('/opt/homebrew/bin/brew'
+               if ansible_facts['architecture'] == 'arm64'
+               else '/usr/local/bin/brew') }}
+
+- name: Add selected Homebrew taps
+  community.general.homebrew_tap:
+    name: "{{ item }}"
+    state: present
+  environment:
+    PATH: "{{ software_brew_bin | dirname }}:{{ ansible_env['PATH'] }}"
+  loop: "{{ software_brew_taps }}"
+  when: software_brew_taps | length > 0
+
+- name: Install selected Homebrew formulae
+  community.general.homebrew:
+    name: "{{ software_brew_formulae }}"
+    state: present
+  environment:
+    PATH: "{{ software_brew_bin | dirname }}:{{ ansible_env['PATH'] }}"
+  when: software_brew_formulae | length > 0
+
+- name: Install selected Homebrew casks
+  community.general.homebrew_cask:
+    name: "{{ software_brew_casks }}"
+    state: present
+  environment:
+    PATH: "{{ software_brew_bin | dirname }}:{{ ansible_env['PATH'] }}"
+  when: software_brew_casks | length > 0

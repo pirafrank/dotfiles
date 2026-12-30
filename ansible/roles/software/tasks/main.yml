@@ -1,0 +1,48 @@
+---
+- name: Install poof and poof-managed packages
+  ansible.builtin.import_tasks: poof.yml
+  tags: [poof]
+
+- name: Install Debian/Ubuntu system packages
+  ansible.builtin.import_tasks: Debian.yml
+  when: ansible_facts['os_family'] == 'Debian'
+  tags: [system]
+
+- name: Install macOS system packages
+  ansible.builtin.import_tasks: Darwin.yml
+  when: ansible_facts['os_family'] == 'Darwin'
+  tags: [system]
+
+- name: Install VS Code on Debian/Ubuntu
+  ansible.builtin.import_tasks: vscode.yml
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - software_install_vscode | bool
+  tags: [vscode]
+
+- name: Configure Docker Engine on Debian/Ubuntu
+  ansible.builtin.import_tasks: docker.yml
+  when:
+    - software_install_docker | bool
+    - ansible_facts['os_family'] == 'Debian'
+  tags: [docker]
+
+- name: Install language managers and runtimes
+  ansible.builtin.import_tasks: languages.yml
+  when: software_install_languages | bool
+  tags: [languages]
+
+- name: Install Node-based cloud CLIs
+  ansible.builtin.import_tasks: cloud.yml
+  when: software_install_languages | bool
+  tags: [cloud]
+
+- name: Install AI tools
+  ansible.builtin.import_tasks: ai.yml
+  when: software_install_ai | bool
+  tags: [ai]
+
+- name: Install Nerd Fonts
+  ansible.builtin.import_tasks: fonts.yml
+  when: software_install_fonts | bool
+  tags: [fonts]

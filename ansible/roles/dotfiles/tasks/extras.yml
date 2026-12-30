@@ -1,0 +1,138 @@
+---
+- name: Ensure machine-specific zsh custom files exist
+  ansible.builtin.copy:
+    content: "# Machine-specific zsh configuration.\n"
+    dest: "{{ user_home }}/{{ item }}"
+    mode: "0644"
+    force: false
+  loop:
+    - .zsh_custom_pre
+    - .zsh_custom
+
+- name: Clone Prezto
+  ansible.builtin.git:
+    repo: https://github.com/sorin-ionescu/prezto.git
+    dest: "{{ user_home }}/.zprezto"
+    recursive: true
+    update: false
+
+- name: Clone prezto-contrib
+  ansible.builtin.git:
+    repo: https://github.com/belak/prezto-contrib.git
+    dest: "{{ user_home }}/.zprezto/contrib"
+    recursive: true
+    update: false
+
+- name: Clone zplug
+  ansible.builtin.git:
+    repo: https://github.com/zplug/zplug.git
+    dest: "{{ user_home }}/.zplug"
+    depth: 1
+    update: false
+
+- name: Check whether zsh is available
+  ansible.builtin.shell: command -v zsh
+  environment:
+    PATH: "{{ dotfiles_command_path }}"
+  register: dotfiles_zsh_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install zplug plugins
+  ansible.builtin.shell: |
+    set -eu
+    export ZPLUG_HOME="{{ user_home }}/.zplug"
+    zsh -c '
+      source "$ZPLUG_HOME/init.zsh"
+      zplug "zplug/zplug", hook-build:"zplug --self-manage"
+      zplug "wfxr/forgit"
+      zplug "k4rthik/git-cal", as:command, frozen:1
+      zplug install
+    '
+  args:
+    executable: /bin/bash
+    creates: "{{ user_home }}/.zplug/repos/wfxr/forgit"
+  environment:
+    PATH: "{{ dotfiles_command_path }}"
+  when: dotfiles_zsh_check.rc == 0
+
+- name: Check whether gh is available
+  ansible.builtin.shell: command -v gh
+  environment:
+    PATH: "{{ dotfiles_command_path }}"
+  register: dotfiles_gh_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Configure gh aliases
+  ansible.builtin.command:
+    argv:
+      - /bin/bash
+      - "{{ dotfiles_root }}/gh/gh_config.sh"
+  environment:
+    PATH: "{{ dotfiles_command_path }}"
+  changed_when: false
+  when: dotfiles_gh_check.rc == 0
+
+- name: Clone tmux plugin manager
+  ansible.builtin.git:
+    repo: https://github.com/tmux-plugins/tpm
+    dest: "{{ user_home }}/.tmux/plugins/tpm"
+    depth: 1
+    update: false
+
+- name: Check whether tmux is available
+  ansible.builtin.shell: command -v tmux
+  environment:
+    PATH: "{{ dotfiles_command_path }}"
+  register: dotfiles_tmux_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Check whether tmux plugins are installed
+  ansible.builtin.stat:
+    path: "{{ user_home }}/.tmux/plugins/tmux-resurrect"
+  register: dotfiles_tmux_plugins_stat
+
+- name: Install tmux plugins
+  ansible.builtin.shell: |
+    set -eu
+    tmux new-session -d 'sleep 1' >/dev/null 2>&1 || true
+    sleep 0.1
+    "{{ user_home }}/.tmux/plugins/tpm/scripts/install_plugins.sh"
+    tmux kill-server >/dev/null 2>&1 || true
+  args:
+    executable: /bin/bash
+  environment:
+    PATH: "{{ dotfiles_command_path }}"
+    TMUX_PLUGIN_MANAGER_PATH: "{{ user_home }}/.tmux/plugins/"
+  when:
+    - dotfiles_tmux_check.rc == 0
+    - not dotfiles_tmux_plugins_stat.stat.exists
+
+- name: Clone yazi tokyo-night flavor
+  ansible.builtin.git:
+    repo: https://github.com/BennyOe/tokyo-night.yazi.git
+    dest: "{{ dotfiles_config_dir }}/yazi/flavors/tokyo-night.yazi"
+    depth: 1
+    update: false
+
+- name: Download zellij plugins
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    dest: "{{ dotfiles_config_dir }}/zellij/plugins/{{ item.file }}"
+    mode: "0644"
+  loop:
+    - file: zellij_forgot.wasm
+      url: https://github.com/karimould/zellij-forgot/releases/latest/download/zellij_forgot.wasm
+    - file: room.wasm
+      url: https://github.com/rvcas/room/releases/latest/download/room.wasm
+    - file: zellij-jump-list.wasm
+      url: https://github.com/pirafrank/zellij-jump-list/releases/latest/download/zellij-jump-list.wasm
+    - file: zellij-what-time.wasm
+      url: https://github.com/pirafrank/zellij-what-time/releases/latest/download/zellij-what-time.wasm
+  loop_control:
+    label: "{{ item.file }}"

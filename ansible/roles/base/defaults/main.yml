@@ -1,0 +1,24 @@
+---
+base_supported_os_families:
+  - Debian
+  - Darwin
+
+base_bin_symlink: "{{ user_home }}/bin"
+base_bin_target: "{{ dotfiles_root }}/bin"
+
+base_directories:
+  - path: "{{ user_home }}/.config"
+  - path: "{{ user_home }}/.local/bin"
+  - path: "{{ user_home }}/.local/share/man/man1"
+  - path: "{{ user_home }}/.local/share/man/man5"
+  - path: "{{ user_home }}/bin2"
+  - path: "{{ user_home }}/bin2/man"
+  - path: "{{ user_home }}/bin2/man/man1"
+  - path: "{{ user_home }}/bin2/man/man5"
+  - path: "{{ user_home }}/code/contrib"
+  - path: "{{ user_home }}/code/projects"
+  - path: "{{ user_home }}/code/clones"
+  - path: "{{ user_home }}/code/Templates"
+  - path: "{{ user_home }}/code/Workspaces"
+  - path: "{{ user_home }}/.gnupg"
+    mode: "0700"

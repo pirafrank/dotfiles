@@ -1,0 +1,33 @@
+---
+- name: Install Herdr Core (hc)
+  ansible.builtin.shell: |
+    set -eu
+    curl -fsSL https://releases.herdr.dev/core/install.sh | sh
+  args:
+    executable: /bin/bash
+    creates: "{{ user_home }}/.local/bin/herdr-core"
+
+- name: Install Pi coding agent
+  ansible.builtin.shell: |
+    set -eu
+    export NVM_DIR="{{ software_nvm_dir }}"
+    . "$NVM_DIR/nvm.sh"
+    nvm use default >/dev/null
+    curl -fsSL https://pi.dev/install.sh | sh
+  args:
+    executable: /bin/bash
+    creates: "{{ user_home }}/.local/bin/pi"
+
+# Run the installer with a temporary HOME so its final `agy install` shell
+# configuration handoff cannot modify the symlinked dotfiles shell rc files.
+- name: Install Antigravity CLI (agy)
+  ansible.builtin.shell: |
+    set -eu
+    tmp_home="$(mktemp -d)"
+    trap 'rm -rf "$tmp_home"' EXIT
+    export HOME="$tmp_home"
+    curl -fsSL https://antigravity.google/cli/install.sh \
+      | sh -s -- --dir "{{ user_home }}/.local/bin"
+  args:
+    executable: /bin/bash
+    creates: "{{ user_home }}/.local/bin/agy"

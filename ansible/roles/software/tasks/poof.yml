@@ -1,0 +1,43 @@
+---
+- name: Locate an existing poof executable
+  ansible.builtin.shell: command -v poof
+  register: software_poof_lookup
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: software_manage_poof | bool
+
+- name: Bootstrap poof in userspace when missing
+  ansible.builtin.include_role:
+    name: pirafrank.poof.setup
+  vars:
+    poof_configure_path: false
+    poof_github_token: "{{ lookup('env', 'GITHUB_TOKEN') | default('', true) }}"
+    poof_local_bin_dir: "{{ software_poof_local_bin_dir }}"
+    poof_executable: "{{ software_poof_executable }}"
+    poof_install_script_url: "{{ software_poof_install_url }}"
+    poof_packages: []
+  when:
+    - software_manage_poof | bool
+    - software_poof_lookup.rc != 0
+
+- name: Record poof executable path
+  ansible.builtin.set_fact:
+    software_poof_bin: >-
+      {{ (software_poof_lookup.stdout | trim)
+         if (software_poof_lookup.rc == 0)
+         else software_poof_executable }}
+  when: software_manage_poof | bool
+
+- name: Install poof-managed packages
+  pirafrank.poof.poof:
+    name: "{{ item }}"
+    state: present
+    executable: "{{ software_poof_bin }}"
+    github_token: "{{ lookup('env', 'GITHUB_TOKEN') | default(omit, true) }}"
+  loop: "{{ software_poof_packages }}"
+  loop_control:
+    label: "{{ item }}"
+  when:
+    - software_manage_poof | bool
+    - software_poof_packages | length > 0

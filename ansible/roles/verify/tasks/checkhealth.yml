@@ -1,0 +1,129 @@
+---
+- name: Resolve nvm default Node bin directory
+  ansible.builtin.shell: |
+    set -eu
+    export NVM_DIR="{{ user_home }}/.nvm"
+    if [ -s "$NVM_DIR/nvm.sh" ]; then
+      . "$NVM_DIR/nvm.sh"
+      node_bin="$(nvm which default 2>/dev/null || true)"
+      if [ -n "$node_bin" ] && [ -x "$node_bin" ]; then
+        dirname "$node_bin"
+      fi
+    fi
+  args:
+    executable: /bin/bash
+  register: verify_node_bin_dir
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Build verification PATH
+  ansible.builtin.set_fact:
+    verify_path: >-
+      {{ ([verify_node_bin_dir.stdout | trim]
+          if (verify_node_bin_dir.stdout | trim | length > 0)
+          else []) + verify_extra_paths }}
+
+- name: Set verification environment
+  ansible.builtin.set_fact:
+    verify_environment:
+      PATH: "{{ verify_path | join(':') }}"
+      POOF_ROOT: "{{ poof_root }}"
+      PYENV_ROOT: "{{ user_home }}/.pyenv"
+      JENV_ROOT: "{{ user_home }}/.jenv"
+      GOENV_ROOT: "{{ user_home }}/.goenv"
+      TFENV_ROOT: "{{ user_home }}/.tfenv"
+      NVM_DIR: "{{ user_home }}/.nvm"
+      GOPATH: "{{ user_home }}/.golang"
+
+- name: Check whether checkhealth is installed
+  ansible.builtin.command:
+    argv:
+      - "{{ verify_checkhealth_bin }}"
+      - --version
+  environment: "{{ verify_environment }}"
+  register: verify_checkhealth_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Fail when checkhealth is required but unavailable
+  ansible.builtin.fail:
+    msg: >-
+      checkhealth is not installed (tried '{{ verify_checkhealth_bin }}').
+      Install it, add its directory to PATH, or set verify_checkhealth_bin.
+  when:
+    - verify_checkhealth_check.rc != 0
+    - verify_require_checkhealth | bool
+
+- name: Warn when checkhealth is unavailable
+  ansible.builtin.debug:
+    msg: >-
+      checkhealth is not installed; skipping the post-install verification.
+      Install it or set verify_require_checkhealth: true to enforce it.
+  when: verify_checkhealth_check.rc != 0
+
+- name: Run checkhealth against the dotfiles config
+  ansible.builtin.command:
+    argv: >-
+      {{
+        [verify_checkhealth_bin, '-c', verify_checkhealth_config,
+         '--no-pager', '-e', 'json', '-s', verify_shell,
+         '--no-version']
+        if not (verify_with_versions | bool) else
+        [verify_checkhealth_bin, '-c', verify_checkhealth_config,
+         '--no-pager', '-e', 'json', '-s', verify_shell]
+      }}
+  environment: "{{ verify_environment }}"
+  register: verify_report
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: verify_checkhealth_check.rc == 0
+
+- name: Parse checkhealth report
+  ansible.builtin.set_fact:
+    verify_entries: "{{ verify_report.stdout | from_json }}"
+  when:
+    - verify_checkhealth_check.rc == 0
+    - verify_report.stdout | default('') | trim | length > 0
+
+- name: Summarize checkhealth report
+  ansible.builtin.set_fact:
+    verify_missing_all: "{{ verify_entries | selectattr('status', 'equalto', 'missing') | list }}"
+    verify_skipped_all: "{{ verify_entries | selectattr('status', 'equalto', 'skipped') | list }}"
+  when: verify_entries is defined
+
+- name: Filter ignored missing entries
+  ansible.builtin.set_fact:
+    verify_missing: >-
+      {{ verify_missing_all | rejectattr('name', 'in', verify_ignore_missing) | list }}
+  when: verify_missing_all is defined
+
+- name: Report checkhealth summary
+  ansible.builtin.debug:
+    msg:
+      - >-
+        checkhealth: {{ verify_entries | length }} entries,
+        {{ verify_missing_all | length }} missing,
+        {{ verify_skipped_all | length }} skipped
+      - >-
+        Missing entries:
+        {{ verify_missing | map(attribute='name') | list }}
+      - >-
+        Ignored missing entries:
+        {{ verify_missing_all | map(attribute='name')
+           | select('in', verify_ignore_missing) | list }}
+  when: verify_entries is defined
+
+- name: Fail when checkhealth reports missing entries
+  ansible.builtin.fail:
+    msg: >-
+      checkhealth reported missing entries:
+      {{ verify_missing | map(attribute='name') | list }}.
+      Install/select them, add them to verify_ignore_missing, or run with
+      -e verify_fail_on_missing=false.
+  when:
+    - verify_fail_on_missing | bool
+    - verify_missing is defined
+    - verify_missing | length > 0

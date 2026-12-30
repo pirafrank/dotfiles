@@ -1,0 +1,47 @@
+---
+- name: Verify supported operating system
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] in base_supported_os_families
+    fail_msg: >-
+      Unsupported OS family '{{ ansible_facts['os_family'] }}'.
+      Supported families: {{ base_supported_os_families | join(', ') }}.
+    quiet: true
+
+- name: Ensure base directories exist
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    mode: "{{ item.mode | default('0755') }}"
+  loop: "{{ base_directories }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Set backup timestamp for base role
+  ansible.builtin.set_fact:
+    base_backup_timestamp: "{{ now(utc=true, fmt='%Y%m%d_%H%M%S') }}"
+
+- name: Inspect existing ~/bin path
+  ansible.builtin.stat:
+    path: "{{ base_bin_symlink }}"
+    follow: false
+  register: base_bin_stat
+
+- name: Back up existing ~/bin if it is not the managed link
+  ansible.builtin.command:
+    argv:
+      - mv
+      - "{{ base_bin_symlink }}"
+      - "{{ base_bin_symlink }}.bkp.{{ base_backup_timestamp }}"
+  when:
+    - (base_bin_stat.stat.exists | default(false)) or (base_bin_stat.stat.islnk | default(false))
+    - >-
+      not ((base_bin_stat.stat.islnk | default(false)) and
+           (base_bin_stat.stat.lnk_source | default('')) == base_bin_target)
+
+- name: Link ~/bin to dotfiles/bin
+  ansible.builtin.file:
+    src: "{{ base_bin_target }}"
+    dest: "{{ base_bin_symlink }}"
+    state: link
+    force: true

@@ -1,0 +1,9 @@
+---
+collections:
+  # Homebrew modules for macOS package management.
+  - name: community.general
+    version: ">=8.0.0"
+  # poof module and bootstrap role for userspace GitHub-release binaries.
+  # Upstream declares ansible-core >=2.18.0; it also works on 2.13 with a warning.
+  - name: pirafrank.poof
+    version: ">=1.0.0"

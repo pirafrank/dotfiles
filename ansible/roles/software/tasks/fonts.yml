@@ -1,0 +1,45 @@
+---
+- name: Ensure Nerd Font directory exists
+  ansible.builtin.file:
+    path: "{{ software_font_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Ensure Nerd Font cache directory exists
+  ansible.builtin.file:
+    path: "{{ software_font_cache_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Download Nerd Font archives
+  ansible.builtin.get_url:
+    url: >-
+      https://github.com/ryanoasis/nerd-fonts/releases/download/v{{
+      software_nerd_fonts_version }}/{{ item.name }}.zip
+    dest: "{{ software_font_cache_dir }}/{{ item.name }}.zip"
+    mode: "0644"
+  loop: "{{ software_nerd_fonts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: software_fonts_download
+
+- name: Extract Nerd Font archives
+  ansible.builtin.unarchive:
+    src: "{{ software_font_cache_dir }}/{{ item.name }}.zip"
+    dest: "{{ software_font_dir }}"
+    remote_src: true
+    creates: "{{ software_font_dir }}/{{ item.marker }}"
+  loop: "{{ software_nerd_fonts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: software_fonts_extract
+
+- name: Refresh font cache on Linux
+  ansible.builtin.command:
+    argv:
+      - fc-cache
+      - -f
+  changed_when: false
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - software_fonts_extract is changed

@@ -1,0 +1,9 @@
+---
+all:
+  hosts:
+    localhost:
+      ansible_connection: local
+      # Reuse the interpreter running ansible-playbook to avoid pyenv shims.
+      ansible_python_interpreter: "{{ ansible_playbook_python }}"
+      # The repository's scripts and shell configs assume the checkout lives at
+      # $HOME/dotfiles. Override dotfiles_root in host_vars if yours differs.

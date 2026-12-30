@@ -1,0 +1,32 @@
+---
+verify_enabled: true
+verify_require_checkhealth: false
+verify_checkhealth_bin: checkhealth
+verify_checkhealth_config: "{{ dotfiles_root }}/checkhealth/config.yml"
+verify_shell: zsh
+verify_fail_on_missing: true
+verify_with_versions: false
+verify_ignore_missing: []
+verify_check_fonts: true
+
+verify_extra_paths:
+  - "{{ poof_bin_dir }}"
+  - "{{ user_home }}/.local/bin"
+  - "{{ user_home }}/bin2"
+  - "{{ dotfiles_root }}/bin"
+  - "{{ user_home }}/.cargo/bin"
+  - "{{ user_home }}/.pyenv/bin"
+  - "{{ user_home }}/.pyenv/shims"
+  - "{{ user_home }}/.jenv/bin"
+  - "{{ user_home }}/.jenv/shims"
+  - "{{ user_home }}/.goenv/bin"
+  - "{{ user_home }}/.goenv/shims"
+  - "{{ user_home }}/.golang/bin"
+  - "{{ user_home }}/.tfenv/bin"
+  - "{{ user_home }}/.rvm/bin"
+  - "{{ user_home }}/.rvm/rubies/default/bin"
+  - "{{ user_home }}/.rvm/gems/default/bin"
+  - "{{ user_home }}/.local/share/pnpm"
+  - "/opt/homebrew/bin"
+  - "/home/linuxbrew/.linuxbrew/bin"
+  - "{{ ansible_env['PATH'] }}"

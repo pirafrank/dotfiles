@@ -1,0 +1,30 @@
+---
+- name: Install selected apt packages
+  ansible.builtin.apt:
+    name: "{{ software_apt_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+  when: software_apt_packages | length > 0
+
+- name: Check whether lua5.4 binary exists
+  ansible.builtin.stat:
+    path: /usr/bin/lua5.4
+  register: software_lua54_stat
+
+- name: Check whether lua command is available
+  ansible.builtin.shell: command -v lua
+  register: software_lua_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Link lua5.4 as lua when no lua command exists
+  ansible.builtin.file:
+    src: /usr/bin/lua5.4
+    dest: "{{ user_home }}/.local/bin/lua"
+    state: link
+  when:
+    - software_lua54_stat.stat.exists
+    - software_lua_check.rc != 0

@@ -1,0 +1,21 @@
+---
+# Software selection and package lists live in inventory/group_vars/all/software.yml.
+software_apt_packages: []
+software_install_homebrew: true
+software_brew_taps: []
+software_brew_formulae: []
+software_brew_casks: []
+
+software_pyenv_root: "{{ user_home }}/.pyenv"
+software_jenv_root: "{{ user_home }}/.jenv"
+software_goenv_root: "{{ user_home }}/.goenv"
+software_tfenv_root: "{{ user_home }}/.tfenv"
+software_nvm_dir: "{{ user_home }}/.nvm"
+software_rvm_root: "{{ user_home }}/.rvm"
+software_cargo_bin: "{{ user_home }}/.cargo/bin"
+software_gopath: "{{ user_home }}/.golang"
+
+software_vscode_arch_map:
+  x86_64: amd64
+  aarch64: arm64
+  armv7l: armhf

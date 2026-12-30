@@ -1,0 +1,200 @@
+---
+# Software selection confirmed for Linux (Debian/Ubuntu) and macOS.
+# CLI/TUI tools prefer poof (userspace prebuilt GitHub releases); system
+# packages and GUI apps use apt (Debian/Ubuntu) and Homebrew (macOS).
+
+software_manage_poof: true
+software_install_homebrew: true
+software_install_vscode: true
+software_install_docker: true
+software_install_languages: true
+software_install_ai: true
+software_install_fonts: true
+
+software_poof_local_bin_dir: "{{ user_home }}/.local/bin"
+software_poof_executable: "{{ software_poof_local_bin_dir }}/poof"
+software_poof_install_url: "https://raw.githubusercontent.com/pirafrank/poof/main/install.sh"
+
+# Installed through the pirafrank.poof.poof Ansible module.
+software_poof_packages:
+  - junegunn/fzf
+  - jesseduffield/lazygit
+  - eza-community/eza
+  - solidiquis/erdtree
+  - BurntSushi/ripgrep
+  - sharkdp/fd
+  - sharkdp/bat
+  - dandavison/delta
+  - ajeetdsouza/zoxide
+  - mikefarah/yq
+  - cli/cli
+  - rtk-ai/rtk
+  - casey/just
+  - sibprogrammer/xq
+  - ipinfo/cli
+  - pirafrank/checkhealth
+  - wtfutil/wtf
+  - pirafrank/vault-conductor
+  - zellij-org/zellij
+  - sxyazi/yazi
+  - gokcehan/lf
+  - jesseduffield/lazydocker
+  - neovim/neovim
+  - bytecodealliance/wasmtime
+  - wasmerio/wasmer
+
+# Debian/Ubuntu packages.
+software_apt_packages:
+  # shell, git, CLI basics
+  - zsh
+  - bash
+  - git
+  - gnupg
+  - git-crypt
+  - xclip
+  - jq
+  - tar
+  - zip
+  - unzip
+  - rsync
+  - curl
+  - wget
+  - htop
+  - atop
+  - openssh-client
+  - mosh
+  - lua5.4
+  - tmux
+  - vim
+  - fontconfig
+  # GUI terminals (available in Ubuntu 24.04 / Debian 13 repositories)
+  - alacritty
+  - wezterm
+  - rio
+  # Java / Maven
+  - openjdk-17-jdk-headless
+  - maven
+  # native build dependencies for pyenv, RVM, and general development
+  - build-essential
+  - autoconf
+  - automake
+  - bison
+  - gawk
+  - pkg-config
+  - libssl-dev
+  - zlib1g-dev
+  - libbz2-dev
+  - libreadline-dev
+  - libsqlite3-dev
+  - libffi-dev
+  - liblzma-dev
+  - tk-dev
+  - libyaml-dev
+  - libxml2-dev
+  - libxslt1-dev
+  - libcurl4-openssl-dev
+  - libgdbm-dev
+  - libncurses-dev
+  - libtool
+  # Python needed by Ansible and helper tooling
+  - python3
+  - python3-pip
+  - python3-venv
+  - python3-apt
+  - ca-certificates
+
+# Homebrew formulae (macOS).
+software_brew_taps: []
+software_brew_formulae:
+  - zsh
+  - bash
+  - git
+  - gnupg
+  - git-crypt
+  - xclip
+  - jq
+  - zip
+  - unzip
+  - rsync
+  - curl
+  - wget
+  - htop
+  - atop
+  - mosh
+  - lua
+  - tmux
+  - vim
+  - openssh
+  - openjdk@17
+  - maven
+  - docker
+  - autoconf
+  - automake
+  - bison
+  - gawk
+  - pkg-config
+  - openssl@3
+  - readline
+  - sqlite
+  - xz
+  - zlib
+  - libyaml
+  - libxml2
+  - libxslt
+  - tcl-tk
+  - gdbm
+  - libffi
+  - libtool
+
+# Homebrew casks (macOS).
+software_brew_casks:
+  - alacritty
+  - wezterm
+  - rio
+  - visual-studio-code
+
+# Version manager / language versions.
+software_versions:
+  python: "3.13.2"
+  node: "24"
+  java: "17"
+  go: "1.23.0"
+  ruby: "3.2.2"
+  terraform: "1.6.4"
+software_nvm_version: "v0.40.1"
+
+# Cargo subcommands installed with cargo install.
+software_cargo_plugins:
+  - crate: cargo-edit
+    bin: cargo-add
+  - crate: cargo-binstall
+    bin: cargo-binstall
+  - crate: cargo-update
+    bin: cargo-install-update
+  - crate: cargo-msrv
+    bin: cargo-msrv
+  - crate: cargo-chef
+    bin: cargo-chef
+  - crate: cargo-deny
+    bin: cargo-deny
+  - crate: cargo-get
+    bin: cargo-get
+  - crate: cargo-semver-checks
+    bin: cargo-semver-checks
+    locked: true
+  - crate: cargo-outdated
+    bin: cargo-outdated
+    locked: true
+
+# Nerd Fonts (checked separately by the verify role; not executables).
+software_nerd_fonts_version: "3.4.0"
+software_nerd_fonts:
+  - name: JetBrainsMono
+    marker: JetBrainsMonoNerdFont-Regular.ttf
+  - name: Meslo
+    marker: MesloLGSNerdFont-Regular.ttf
+software_font_dir: >-
+  {{ (user_home ~ '/Library/Fonts')
+     if ansible_facts['os_family'] == 'Darwin'
+     else (dotfiles_local_share_dir ~ '/fonts') }}
+software_font_cache_dir: "{{ user_home }}/.cache/nerd-fonts"

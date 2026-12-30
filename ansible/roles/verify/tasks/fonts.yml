@@ -1,0 +1,18 @@
+---
+- name: Inspect installed Nerd Font files
+  ansible.builtin.stat:
+    path: "{{ software_font_dir }}/{{ item.marker }}"
+  loop: "{{ software_nerd_fonts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: verify_font_results
+
+- name: Assert Nerd Fonts are installed
+  ansible.builtin.assert:
+    that:
+      - verify_font_results.results | selectattr('stat.exists', 'equalto', false) | list | length == 0
+    fail_msg: >-
+      Missing Nerd Font files:
+      {{ verify_font_results.results | selectattr('stat.exists', 'equalto', false)
+         | map(attribute='item.marker') | list }}
+    quiet: true

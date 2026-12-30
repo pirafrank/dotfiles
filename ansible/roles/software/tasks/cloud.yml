@@ -1,0 +1,19 @@
+---
+- name: Install Node-based cloud CLIs (wrangler, vercel)
+  ansible.builtin.shell: |
+    set -eu
+    export NVM_DIR="{{ software_nvm_dir }}"
+    . "$NVM_DIR/nvm.sh"
+    nvm use default >/dev/null
+    changed=0
+    for package in wrangler vercel; do
+      if ! command -v "$package" >/dev/null 2>&1; then
+        npm install -g "$package"
+        changed=1
+      fi
+    done
+    if [ "$changed" -eq 1 ]; then echo CHANGED; fi
+  args:
+    executable: /bin/bash
+  register: software_cloud_npm_install
+  changed_when: "'CHANGED' in software_cloud_npm_install.stdout"

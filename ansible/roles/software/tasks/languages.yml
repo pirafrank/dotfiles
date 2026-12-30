@@ -1,0 +1,334 @@
+---
+# pyenv / Python
+- name: Clone pyenv
+  ansible.builtin.git:
+    repo: https://github.com/pyenv/pyenv.git
+    dest: "{{ software_pyenv_root }}"
+    depth: 1
+    update: false
+
+- name: List installed pyenv Python versions
+  ansible.builtin.command:
+    argv:
+      - "{{ software_pyenv_root }}/bin/pyenv"
+      - versions
+      - --bare
+  environment:
+    PYENV_ROOT: "{{ software_pyenv_root }}"
+  register: software_pyenv_versions
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install Python {{ software_versions.python }} with pyenv
+  ansible.builtin.shell: |
+    set -eu
+    export PYENV_ROOT="{{ software_pyenv_root }}"
+    export PATH="{{ software_pyenv_root }}/bin:$PATH"
+    {% if ansible_facts['os_family'] == 'Darwin' %}
+    export PATH="{{ software_brew_bin | default('/usr/local/bin/brew') | dirname }}:$PATH"
+    export CPPFLAGS="-I$(brew --prefix openssl@3)/include -I$(brew --prefix readline)/include -I$(brew --prefix sqlite)/include -I$(brew --prefix xz)/include -I$(brew --prefix zlib)/include -I$(brew --prefix tcl-tk)/include"
+    export LDFLAGS="-L$(brew --prefix openssl@3)/lib -L$(brew --prefix readline)/lib -L$(brew --prefix sqlite)/lib -L$(brew --prefix xz)/lib -L$(brew --prefix zlib)/lib -L$(brew --prefix tcl-tk)/lib"
+    {% endif %}
+    pyenv install -s "{{ software_versions.python }}"
+  args:
+    executable: /bin/bash
+  when: software_versions.python not in (software_pyenv_versions.stdout_lines | default([]))
+
+- name: Get active pyenv Python version
+  ansible.builtin.command:
+    argv:
+      - "{{ software_pyenv_root }}/bin/pyenv"
+      - version-name
+  environment:
+    PYENV_ROOT: "{{ software_pyenv_root }}"
+  register: software_pyenv_current
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Set pyenv global Python version
+  ansible.builtin.command:
+    argv:
+      - "{{ software_pyenv_root }}/bin/pyenv"
+      - global
+      - "{{ software_versions.python }}"
+  environment:
+    PYENV_ROOT: "{{ software_pyenv_root }}"
+  when: (software_pyenv_current.stdout | default('') | trim) != software_versions.python
+
+# jenv / Java
+- name: Clone jenv
+  ansible.builtin.git:
+    repo: https://github.com/jenv/jenv.git
+    dest: "{{ software_jenv_root }}"
+    depth: 1
+    update: false
+
+- name: Find Java home on Debian/Ubuntu
+  ansible.builtin.shell: |
+    set -eu
+    readlink -f "$(command -v javac)" | xargs dirname | xargs dirname
+  args:
+    executable: /bin/bash
+  register: software_jdk_home_debian
+  changed_when: false
+  check_mode: false
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Find Java home on macOS
+  ansible.builtin.command:
+    argv:
+      - "{{ software_brew_bin }}"
+      - --prefix
+      - openjdk@17
+  register: software_jdk_home_darwin
+  changed_when: false
+  check_mode: false
+  when: ansible_facts['os_family'] == 'Darwin'
+
+- name: Record Java home
+  ansible.builtin.set_fact:
+    software_java_home: >-
+      {{ (software_jdk_home_debian.stdout | trim)
+         if ansible_facts['os_family'] == 'Debian'
+         else (software_jdk_home_darwin.stdout | trim) }}
+
+- name: Configure jenv and global Java version
+  ansible.builtin.shell: |
+    set -eu
+    export JENV_ROOT="{{ software_jenv_root }}"
+    jenv_bin="{{ software_jenv_root }}/bin/jenv"
+    if ! "$jenv_bin" versions --bare 2>/dev/null | grep -qE '^{{ software_versions.java }}(\.|$)'; then
+      "$jenv_bin" add "{{ software_java_home }}"
+      echo CHANGED
+    fi
+    selected="$("$jenv_bin" versions --bare | grep -E '^{{ software_versions.java }}(\.|$)' | sort -V | tail -n1)"
+    current="$("$jenv_bin" version-name 2>/dev/null || true)"
+    if [ "$current" != "$selected" ]; then
+      "$jenv_bin" global "$selected"
+      echo CHANGED
+    fi
+    "$jenv_bin" rehash >/dev/null 2>&1 || true
+  args:
+    executable: /bin/bash
+  register: software_jenv_config
+  changed_when: "'CHANGED' in software_jenv_config.stdout"
+
+# goenv / Go
+- name: Clone goenv
+  ansible.builtin.git:
+    repo: https://github.com/go-nv/goenv.git
+    dest: "{{ software_goenv_root }}"
+    depth: 1
+    update: false
+
+- name: List installed goenv Go versions
+  ansible.builtin.command:
+    argv:
+      - "{{ software_goenv_root }}/bin/goenv"
+      - versions
+      - --bare
+  environment:
+    GOENV_ROOT: "{{ software_goenv_root }}"
+  register: software_goenv_versions
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install Go {{ software_versions.go }} with goenv
+  ansible.builtin.shell: |
+    set -eu
+    export GOENV_ROOT="{{ software_goenv_root }}"
+    export PATH="{{ software_goenv_root }}/bin:$PATH"
+    goenv install -s "{{ software_versions.go }}"
+  args:
+    executable: /bin/bash
+  when: software_versions.go not in (software_goenv_versions.stdout_lines | default([]))
+
+- name: Configure goenv global Go version
+  ansible.builtin.shell: |
+    set -eu
+    export GOENV_ROOT="{{ software_goenv_root }}"
+    export PATH="{{ software_goenv_root }}/bin:$PATH"
+    current="$(goenv version-name 2>/dev/null || true)"
+    if [ "$current" != "{{ software_versions.go }}" ]; then
+      goenv global "{{ software_versions.go }}"
+      echo CHANGED
+    fi
+    goenv rehash
+  args:
+    executable: /bin/bash
+  register: software_goenv_config
+  changed_when: "'CHANGED' in software_goenv_config.stdout"
+
+- name: Install gopls with go install
+  ansible.builtin.shell: |
+    set -eu
+    export GOENV_ROOT="{{ software_goenv_root }}"
+    export GOPATH="{{ software_gopath }}"
+    export GOBIN="{{ software_gopath }}/bin"
+    export PATH="{{ software_goenv_root }}/shims:{{ software_goenv_root }}/bin:$PATH"
+    go install golang.org/x/tools/gopls@latest
+  args:
+    executable: /bin/bash
+    creates: "{{ software_gopath }}/bin/gopls"
+
+# nvm / Node / pnpm
+- name: Clone nvm
+  ansible.builtin.git:
+    repo: https://github.com/nvm-sh/nvm.git
+    dest: "{{ software_nvm_dir }}"
+    version: "{{ software_nvm_version }}"
+    update: false
+
+- name: Install Node.js {{ software_versions.node }} with nvm
+  ansible.builtin.shell: |
+    set -eu
+    export NVM_DIR="{{ software_nvm_dir }}"
+    . "$NVM_DIR/nvm.sh"
+    changed=0
+    if [ "$(nvm version "{{ software_versions.node }}")" = "N/A" ]; then
+      nvm install "{{ software_versions.node }}"
+      changed=1
+    fi
+    wanted="$(nvm version "{{ software_versions.node }}")"
+    default_version="$(nvm version default 2>/dev/null || true)"
+    if [ "$default_version" != "$wanted" ]; then
+      nvm alias default "{{ software_versions.node }}"
+      changed=1
+    fi
+    if [ "$changed" -eq 1 ]; then echo CHANGED; fi
+  args:
+    executable: /bin/bash
+  register: software_nvm_install
+  changed_when: "'CHANGED' in software_nvm_install.stdout"
+
+- name: Install pnpm globally
+  ansible.builtin.shell: |
+    set -eu
+    export NVM_DIR="{{ software_nvm_dir }}"
+    . "$NVM_DIR/nvm.sh"
+    nvm use default >/dev/null
+    if ! command -v pnpm >/dev/null 2>&1; then
+      npm install -g pnpm
+      echo CHANGED
+    fi
+  args:
+    executable: /bin/bash
+  register: software_pnpm_install
+  changed_when: "'CHANGED' in software_pnpm_install.stdout"
+
+# rustup / Rust / cargo plugins
+- name: Install rustup and stable Rust toolchain
+  ansible.builtin.shell: |
+    set -eu
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+      | sh -s -- -y --no-modify-path
+  args:
+    executable: /bin/bash
+    creates: "{{ software_cargo_bin }}/rustup"
+
+- name: Install cargo plugins
+  ansible.builtin.command:
+    argv: "{{ [software_cargo_bin ~ '/cargo', 'install', item.crate] + (['--locked'] if item.locked | default(false) else []) }}"
+  args:
+    creates: "{{ software_cargo_bin }}/{{ item.bin }}"
+  loop: "{{ software_cargo_plugins }}"
+  loop_control:
+    label: "{{ item.crate }}"
+  environment:
+    CARGO_HOME: "{{ user_home }}/.cargo"
+    RUSTUP_HOME: "{{ user_home }}/.rustup"
+    PATH: "{{ software_cargo_bin }}:{{ ansible_env['PATH'] }}"
+
+# RVM / Ruby
+- name: Install RVM
+  ansible.builtin.shell: |
+    set -eu
+    curl -sSL https://get.rvm.io | bash -s stable \
+      --path "{{ software_rvm_root }}" \
+      --ignore-dotfiles \
+      --autolibs=read-fail
+  args:
+    executable: /bin/bash
+    creates: "{{ software_rvm_root }}/bin/rvm"
+
+- name: Check installed RVM Ruby
+  ansible.builtin.stat:
+    path: "{{ software_rvm_root }}/rubies/ruby-{{ software_versions.ruby }}"
+  register: software_rvm_ruby_stat
+
+- name: Install Ruby {{ software_versions.ruby }} with RVM
+  ansible.builtin.shell: |
+    set -eu
+    export rvm_quiet_flag=1
+    source "{{ software_rvm_root }}/scripts/rvm"
+    rvm install "ruby-{{ software_versions.ruby }}"
+  args:
+    executable: /bin/bash
+  when: not software_rvm_ruby_stat.stat.exists
+
+- name: Inspect RVM default Ruby link
+  ansible.builtin.stat:
+    path: "{{ software_rvm_root }}/rubies/default"
+    follow: false
+  register: software_rvm_default_stat
+
+- name: Set default Ruby with RVM
+  ansible.builtin.shell: |
+    set -eu
+    source "{{ software_rvm_root }}/scripts/rvm"
+    rvm alias create default "ruby-{{ software_versions.ruby }}"
+    rvm use "ruby-{{ software_versions.ruby }}" --default
+  args:
+    executable: /bin/bash
+  when: >-
+    not (software_rvm_default_stat.stat.islnk and
+         (software_rvm_default_stat.stat.lnk_source | basename) ==
+         ('ruby-' ~ software_versions.ruby))
+
+# tfenv / Terraform
+- name: Clone tfenv
+  ansible.builtin.git:
+    repo: https://github.com/tfenv/tfenv.git
+    dest: "{{ software_tfenv_root }}"
+    depth: 1
+    update: false
+
+- name: Check installed Terraform version
+  ansible.builtin.stat:
+    path: "{{ software_tfenv_root }}/versions/{{ software_versions.terraform }}/terraform"
+  register: software_terraform_stat
+
+- name: Install Terraform {{ software_versions.terraform }} with tfenv
+  ansible.builtin.command:
+    argv:
+      - "{{ software_tfenv_root }}/bin/tfenv"
+      - install
+      - "{{ software_versions.terraform }}"
+  environment:
+    TFENV_ROOT: "{{ software_tfenv_root }}"
+  when: not software_terraform_stat.stat.exists
+
+- name: Get active Terraform version
+  ansible.builtin.command:
+    argv:
+      - "{{ software_tfenv_root }}/bin/tfenv"
+      - version-name
+  environment:
+    TFENV_ROOT: "{{ software_tfenv_root }}"
+  register: software_terraform_current
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Set active Terraform version
+  ansible.builtin.command:
+    argv:
+      - "{{ software_tfenv_root }}/bin/tfenv"
+      - use
+      - "{{ software_versions.terraform }}"
+  environment:
+    TFENV_ROOT: "{{ software_tfenv_root }}"
+  when: (software_terraform_current.stdout | default('') | trim) != software_versions.terraform

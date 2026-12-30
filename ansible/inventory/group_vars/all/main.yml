@@ -1,0 +1,14 @@
+---
+# Local user paths. These mirror the assumptions of install.sh and the shell configs.
+user_name: "{{ ansible_env['USER'] | default(ansible_facts['user_id']) }}"
+user_home: "{{ ansible_env['HOME'] }}"
+dotfiles_root: "{{ (ansible_config_file | dirname) | dirname }}"
+dotfiles_config_dir: "{{ user_home }}/.config"
+dotfiles_local_share_dir: "{{ user_home }}/.local/share"
+
+# poof stores its binaries under the platform data directory.
+poof_root: >-
+  {{ (user_home ~ '/Library/Application Support/poof')
+     if ansible_facts['os_family'] == 'Darwin'
+     else (dotfiles_local_share_dir ~ '/poof') }}
+poof_bin_dir: "{{ poof_root }}/bin"

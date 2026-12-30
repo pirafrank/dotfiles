@@ -1,0 +1,96 @@
+---
+- name: Verify repository is at the expected ~/dotfiles path
+  ansible.builtin.assert:
+    that:
+      - dotfiles_root == user_home ~ '/dotfiles'
+    fail_msg: >-
+      This repository is at {{ dotfiles_root }}, but the shell configs and
+      helper scripts assume {{ user_home }}/dotfiles. Clone the repo there or
+      adjust the hardcoded paths before applying these configs.
+    quiet: true
+
+- name: Ensure dotfiles config directories exist
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    mode: "{{ item.mode | default('0755') }}"
+  loop: "{{ dotfiles_directories }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Compute selected dotfile links
+  ansible.builtin.set_fact:
+    dotfiles_selected_links: >-
+      {{ dotfiles_enabled_groups | map('extract', dotfiles_link_groups) | list | flatten }}
+
+- name: Set backup timestamp for dotfiles role
+  ansible.builtin.set_fact:
+    dotfiles_backup_timestamp: "{{ now(utc=true, fmt='%Y%m%d_%H%M%S') }}"
+
+- name: Ensure parent directories for dotfile links exist
+  ansible.builtin.file:
+    path: "{{ item.dest | dirname }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ dotfiles_selected_links }}"
+  loop_control:
+    label: "{{ item.dest | dirname }}"
+
+- name: Inspect existing dotfile link destinations
+  ansible.builtin.stat:
+    path: "{{ item.dest }}"
+    follow: false
+  loop: "{{ dotfiles_selected_links }}"
+  register: dotfiles_link_stats
+  loop_control:
+    label: "{{ item.dest }}"
+
+- name: Back up conflicting files before linking dotfiles
+  ansible.builtin.command:
+    argv:
+      - mv
+      - "{{ item.item.dest }}"
+      - "{{ item.item.dest }}.bkp.{{ dotfiles_backup_timestamp }}"
+  loop: "{{ dotfiles_link_stats.results }}"
+  when:
+    - (item.stat.exists | default(false)) or (item.stat.islnk | default(false))
+    - >-
+      not ((item.stat.islnk | default(false)) and
+           (item.stat.lnk_source | default('')) == item.item.src)
+  loop_control:
+    label: "{{ item.item.dest }}"
+
+- name: Link dotfiles configuration
+  ansible.builtin.file:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    state: link
+    force: true
+  loop: "{{ dotfiles_selected_links }}"
+  loop_control:
+    label: "{{ item.dest }}"
+
+- name: Check whether git is installed
+  ansible.builtin.command:
+    argv:
+      - git
+      - --version
+  register: dotfiles_git_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: dotfiles_configure_git | bool
+
+- name: Apply git configuration
+  ansible.builtin.command:
+    argv:
+      - /bin/bash
+      - "{{ dotfiles_root }}/git/git_config.sh"
+  changed_when: false
+  when:
+    - dotfiles_configure_git | bool
+    - (dotfiles_git_check.rc | default(1)) == 0
+
+- name: Install shell and TUI integration extras
+  ansible.builtin.import_tasks: extras.yml
+  when: dotfiles_install_extras | bool

@@ -1,0 +1,13 @@
+---
+- name: Provision dotfiles workstation
+  hosts: localhost
+  gather_facts: true
+  roles:
+    - role: base
+      tags: [base]
+    - role: software
+      tags: [software]
+    - role: dotfiles
+      tags: [dotfiles]
+    - role: verify
+      tags: [verify]

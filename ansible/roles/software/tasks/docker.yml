@@ -1,0 +1,22 @@
+---
+- name: Install Docker Engine
+  ansible.builtin.apt:
+    name: docker.io
+    state: present
+    update_cache: true
+  become: true
+
+- name: Add {{ user_name }} to the docker group
+  ansible.builtin.user:
+    name: "{{ user_name }}"
+    groups: docker
+    append: true
+  become: true
+
+- name: Start and enable Docker service
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+  become: true
+  when: ansible_facts['service_mgr'] | default('') == 'systemd'

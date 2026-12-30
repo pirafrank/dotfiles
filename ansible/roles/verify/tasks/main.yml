@@ -1,0 +1,10 @@
+---
+- name: Check dotfiles tooling with checkhealth
+  ansible.builtin.import_tasks: checkhealth.yml
+  when: verify_enabled | bool
+
+- name: Verify Nerd Font installation
+  ansible.builtin.import_tasks: fonts.yml
+  when:
+    - verify_check_fonts | bool
+    - software_install_fonts | default(false) | bool
