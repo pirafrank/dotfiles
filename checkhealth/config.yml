@@ -1,5 +1,5 @@
 commands:
-  # shell setup
+  ### shell setup ###
   - zsh
   - bash
   - fzf
@@ -8,66 +8,69 @@ commands:
   - eza
   - rg
   - fd
-  - batcat
+  - bat
   - gpg
-  - neofetch
+  #- neofetch
   - delta
   - zoxide
   - erd
-  - tv
+  #- tv
   - gh
   - git-crypt
   - just
-  - ctags
+  #- ctags
   - xclip
-  # AI tools
-  - rtk
-  - codex
-  - claude
+  ### AI tools ###
+  - hc
   - pi
   - agy
-  # editors
+  - rtk
+  #- codex
+  #- claude
+  ### editors ###
   - vim
   - nvim
-  - hx
-  - nu
+  #- hx
+  #- nu
   - code
-  # monitoring tools
+  ### monitoring tools ###
   - htop
   - atop
-  # network tools
+  ### network tools ###
   - curl
-  - wcurl
+  #- wcurl
   - wget
-  # file tools
+  - mosh
+  ### file tools ###
   - jq
   - yq
+  - xq
   - tar
   - zip
   - unzip
   - rsync
-  # session tools
+  - ipinfo
+  ### session tools ###
   - zellij
   - tmux
   - ssh
-  - mosh
-  # TUI file explorers
-  - mc
+  ### TUI file explorers ###
+  #- mc
   - yazi
   - lf
-  - xplr
-  # TUI utils
-  - gama
+  #- xplr
+  ### TUI utils ###
+  #- gama
   - lazydocker
   - wtfutil
-  # version managers
+  ### version managers ###
   - pyenv
   - jenv
   - rustup
   - goenv
   - rvm
   - tfenv
-  # languages
+  ### languages ###
   - node
   - python
   - java
@@ -76,13 +79,13 @@ commands:
   - go
   - ruby
   - lua
-  - bun
-  - deno
+  #- bun
+  #- deno
   - pnpm
   - npm
   - mvn
-  - swift
-  # Language servers
+  #- swift
+  ### Language servers ###
   #- typescript-language-server
   #- tsserver
   #- pyls
@@ -99,22 +102,32 @@ commands:
   - cargo-get
   - cargo-semver-checks
   - cargo-outdated
-  # cloud and deployment tools
-  - aws
-  - az
+  ### cloud and deployment tools ###
+  #- aws
+  #- az
   - wrangler
   - vercel
-  - serverless
+  #- serverless
   - terraform
-  # Additional development tools
+  ### Additional development tools ###
   - docker
-  - kubectl
-  - kubectx
-  - kubens
-  - stern
-  - helm
-  - kdash
+  #- kubectl
+  #- kubectx
+  #- kubens
+  #- stern
+  #- helm
+  #- kdash
   #- prettier
+  ### package managers and local tools ###
+  - poof
+  - checkhealth
+  - vault-conductor
+  ### terminals ###
+  #- alacritty
+  #- wezterm
+  #- rio
+  ### Fonts ###
+  # (Nerd Fonts are verified separately by Ansible)
 aliases:
   - ll
   - la
@@ -137,14 +150,14 @@ aliases:
   - tm_kill
   - serve
   - py
-  - xcd
+  #- xcd
   - ell
   - ela
   - el
   - elt
   - etree
 functions:
-  # zoxide navigation
+  ### zoxide navigation ###
   - z
   - zi
   - nvm
