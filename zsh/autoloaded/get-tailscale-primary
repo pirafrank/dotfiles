@@ -1,0 +1,64 @@
+# Check which Tailscale node is currently serving primary subnet routes.
+# Usage: get-tailscale-primary [expected-hostname]
+local expected="${1:-dimora-gi}"
+
+if ! command -v tailscale >/dev/null 2>&1; then
+  print -u2 -- "WARNING: tailscale CLI not found."
+  return 1
+fi
+
+if ! command -v jq >/dev/null 2>&1; then
+  print -u2 -- "WARNING: jq is required by get-tailscale-primary."
+  return 1
+fi
+
+local status_json
+status_json="$(tailscale status --json 2>/dev/null)"
+
+local backend_state
+if [[ -n "$status_json" ]]; then
+  backend_state="$(print -r -- "$status_json" | jq -r '.BackendState // empty' 2>/dev/null)"
+fi
+
+if [[ -z "$status_json" || "$backend_state" != "Running" ]]; then
+  if [[ -t 2 ]]; then
+    print -u2 -r -- $'\e[33m'"WARNING: Tailscale is not running (state: ${backend_state}). Start Tailscale to check primary routes."$'\e[0m'
+  else
+    print -u2 -r -- "WARNING: Tailscale is not running (state: ${backend_state}). Start Tailscale to check primary routes."
+  fi
+  return 0
+fi
+
+local primaries
+primaries="$(print -r -- "$status_json" | jq -r '
+  [ .Self, ((.Peer // {}) | .[]) ]
+  | map(select(. != null and (.PrimaryRoutes | type == "array") and (.PrimaryRoutes | length > 0)))
+  | .[]
+  | "\(.HostName)\t\(.PrimaryRoutes | join(", "))"
+')"
+
+if [[ -z "$primaries" ]]; then
+  if [[ -t 2 ]]; then
+    print -u2 -r -- $'\e[33m'"WARNING: No active primary Tailscale subnet router found."$'\e[0m'
+  else
+    print -u2 -r -- "WARNING: No active primary Tailscale subnet router found."
+  fi
+  return 0
+fi
+
+local host routes
+while IFS=$'\t' read -r host routes; do
+  if [[ "$host" == "$expected" ]]; then
+    if [[ -t 1 ]]; then
+      print -r -- $'\e[32m'"OK: ${host} is primary (${routes})"$'\e[0m'
+    else
+      print -r -- "OK: ${host} is primary (${routes})"
+    fi
+  else
+    if [[ -t 2 ]]; then
+      print -u2 -r -- $'\e[33m'"WARNING: ${host} is primary instead of ${expected} (${routes})"$'\e[0m'
+    else
+      print -u2 -r -- "WARNING: ${host} is primary instead of ${expected} (${routes})"
+    fi
+  fi
+done <<< "$primaries"

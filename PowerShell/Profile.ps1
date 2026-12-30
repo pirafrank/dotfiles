@@ -104,8 +104,9 @@ Register-LazyCommand -Name vi                -SourceFile 'vi.ps1'
 Register-LazyCommand -Name png2jpg           -SourceFile 'png2jpg.ps1'
 Register-LazyCommand -Name termcolors        -SourceFile 'termcolors.ps1'
 Register-LazyCommand -Name zj                -SourceFile 'zj.ps1'
-Register-LazyCommand -Name kustomize         -SourceFile 'kustomize.ps1'
-Register-LazyCommand -Name kust              -SourceFile 'kustomize.ps1'
+Register-LazyCommand -Name kustomize            -SourceFile 'kustomize.ps1'
+Register-LazyCommand -Name kust                 -SourceFile 'kustomize.ps1'
+Register-LazyCommand -Name Get-TailscalePrimary -SourceFile 'Get-TailscalePrimary.ps1'
 Set-Alias symlink Invoke-Symlink
 
 # bat output style
