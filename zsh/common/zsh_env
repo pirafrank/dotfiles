@@ -34,6 +34,8 @@ path=(
   $HOME/bin2
   $HOME/.local/bin
   $HOME/dotfiles/bin
+  /opt/homebrew/{bin,sbin}
+  /home/linuxbrew/.linuxbrew/{bin,sbin}
   /opt/local/{bin,sbin}
   /usr/local/{bin,sbin}
   /usr/{bin,sbin}
