@@ -168,7 +168,9 @@
     "cheaper-inference/muse-glimmer-1.5",
     "cheaper-inference/deepseek-v4.1-flash-1214",
     "litellm/muse-glimmer-1.5-30b",
-    "litellm/nemotron-cascade-3-30b-a3b"
+    "litellm/nemotron-cascade-3-30b-a3b",
+    "openrouter/moonshotai/kimi-k3.2-flash",
+    "cheaper-inference/kimi-k3.2-flash"
   ],
   "radiusIntroShown": true
 }
