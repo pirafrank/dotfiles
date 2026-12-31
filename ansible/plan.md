@@ -113,7 +113,7 @@ zsh -ic '
   for c in zsh bash fzf git lazygit eza rg fd bat gpg delta zoxide erd gh \
            git-crypt just xclip rtk jq yq xq tar zip unzip rsync curl wget \
            htop atop ssh mosh lua checkhealth wtfutil poof vault-conductor \
-           hc pi agy vim nvim code tmux zellij yazi lf lazydocker \
+           hc pi agy claude codex jcode herdr-app vim nvim code tmux zellij yazi lf lazydocker \
            pyenv jenv rustup goenv rvm tfenv node npm pnpm python java \
            rustc cargo go ruby mvn gopls wasmtime wasmer \
            cargo-binstall cargo-add cargo-install-update cargo-msrv cargo-chef \
@@ -210,6 +210,28 @@ zsh -ic 'checkhealth -c ~/dotfiles/checkhealth/config.yml'
 
 This checks default PATH loading, nvm/RVM lazy loading, and services after reboot.
 
+### 2j. Headless profile test (fresh snapshot)
+
+```sh
+ansible-playbook site.yml -e workstation_profile=headless
+ansible-playbook site.yml -e workstation_profile=headless   # expect changed=0
+ansible-playbook playbooks/verify.yml
+
+# expected: no desktop GUI packages/casks, no VS Code, no Nerd Fonts, no terminal config links
+zsh -ic 'for c in alacritty wezterm rio code herdr-app; do command -v "$c" || echo "absent: $c"; done'
+ls -l ~/.config/alacritty ~/.config/wezterm ~/.config/rio 2>&1 || true
+ls -l ~/.local/share/fonts/JetBrainsMonoNerdFont-Regular.ttf 2>&1 || true
+
+git -C ~/dotfiles status --short   # expect clean
+```
+
+Also verify the headless verify defaults:
+
+- `checkhealth` reports `alacritty`, `wezterm`, `rio`, `code`, `herdr-app` as ignored (if not installed)
+- `verify_ignore_missing` entries add to the headless ignored list
+- `-e software_install_vscode=true` installs VS Code on Linux or macOS
+- `-e software_install_fonts=true` installs fonts even in headless profile
+
 ## 3. macOS test matrix
 
 Use a disposable macOS VM/snapshot (test Apple Silicon and Intel if possible), non-root admin user, Xcode CLT available, network enabled. Clone to `~/dotfiles`.
@@ -229,10 +251,14 @@ ansible-playbook site.yml
 ansible-playbook site.yml          # expect changed=0
 ansible-playbook playbooks/verify.yml
 
+# Headless macOS check on a fresh snapshot
+ansible-playbook site.yml -e workstation_profile=headless
+ansible-playbook playbooks/verify.yml   # ignores alacritty/wezterm/rio/code/herdr-app, no fonts check
+
 git -C ~/dotfiles status --short   # expect clean
 ls -l ~/Library/Fonts/JetBrainsMonoNerdFont-Regular.ttf
 ls -l ~/Library/Fonts/MesloLGSNerdFont-Regular.ttf
-zsh -ic 'command -v code alacritty wezterm rio java python node ruby terraform docker hc pi agy'
+zsh -ic 'command -v code alacritty wezterm rio java python node ruby terraform docker hc pi agy claude codex jcode herdr-app'
 ```
 
 Watch specifically for:

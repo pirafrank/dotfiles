@@ -50,10 +50,17 @@
     PATH: "{{ software_brew_bin | dirname }}:{{ ansible_env['PATH'] }}"
   when: software_brew_formulae | length > 0
 
+- name: Compute effective Homebrew casks for workstation profile
+  ansible.builtin.set_fact:
+    software_brew_effective_casks: >-
+      {{ software_brew_casks
+         + (software_brew_desktop_casks
+            if (software_profile_is_desktop | bool) else []) }}
+
 - name: Install selected Homebrew casks
   community.general.homebrew_cask:
-    name: "{{ software_brew_casks }}"
+    name: "{{ software_brew_effective_casks }}"
     state: present
   environment:
     PATH: "{{ software_brew_bin | dirname }}:{{ ansible_env['PATH'] }}"
-  when: software_brew_casks | length > 0
+  when: software_brew_effective_casks | length > 0

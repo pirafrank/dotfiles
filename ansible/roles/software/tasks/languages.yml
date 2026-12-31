@@ -26,7 +26,7 @@
     export PYENV_ROOT="{{ software_pyenv_root }}"
     export PATH="{{ software_pyenv_root }}/bin:$PATH"
     {% if ansible_facts['os_family'] == 'Darwin' %}
-    export PATH="{{ software_brew_bin | default('/usr/local/bin/brew') | dirname }}:$PATH"
+    export PATH="{{ software_brew_bin | default(software_brew_default_bin) | dirname }}:$PATH"
     export CPPFLAGS="-I$(brew --prefix openssl@3)/include -I$(brew --prefix readline)/include -I$(brew --prefix sqlite)/include -I$(brew --prefix xz)/include -I$(brew --prefix zlib)/include -I$(brew --prefix tcl-tk)/include"
     export LDFLAGS="-L$(brew --prefix openssl@3)/lib -L$(brew --prefix readline)/lib -L$(brew --prefix sqlite)/lib -L$(brew --prefix xz)/lib -L$(brew --prefix zlib)/lib -L$(brew --prefix tcl-tk)/lib"
     {% endif %}
@@ -79,7 +79,7 @@
 - name: Find Java home on macOS
   ansible.builtin.command:
     argv:
-      - "{{ software_brew_bin }}"
+      - "{{ software_brew_bin | default(software_brew_default_bin) }}"
       - --prefix
       - openjdk@17
   register: software_jdk_home_darwin

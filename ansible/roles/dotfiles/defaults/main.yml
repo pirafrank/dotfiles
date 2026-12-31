@@ -5,6 +5,7 @@ dotfiles_enabled_groups:
   - editors
   - multiplexers
   - tools
+dotfiles_desktop_groups:
   - terminals
 
 dotfiles_configure_git: true
@@ -16,9 +17,6 @@ dotfiles_command_path: >-
   {{ poof_bin_dir }}:{{ user_home }}/.local/bin:{{ user_home }}/bin2:{{ ansible_env['PATH'] }}
 
 dotfiles_directories:
-  - path: "{{ dotfiles_config_dir }}/alacritty"
-  - path: "{{ dotfiles_config_dir }}/wezterm"
-  - path: "{{ dotfiles_config_dir }}/rio"
   - path: "{{ dotfiles_config_dir }}/erdtree"
   - path: "{{ dotfiles_config_dir }}/herdr-core"
   - path: "{{ dotfiles_config_dir }}/htop"
@@ -45,3 +43,8 @@ dotfiles_directories:
     mode: "0700"
   - path: "{{ dotfiles_config_dir }}/nvim/undo"
     mode: "0700"
+
+dotfiles_desktop_directories:
+  - path: "{{ dotfiles_config_dir }}/alacritty"
+  - path: "{{ dotfiles_config_dir }}/wezterm"
+  - path: "{{ dotfiles_config_dir }}/rio"

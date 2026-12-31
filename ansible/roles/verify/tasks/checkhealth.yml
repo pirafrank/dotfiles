@@ -97,7 +97,7 @@
 - name: Filter ignored missing entries
   ansible.builtin.set_fact:
     verify_missing: >-
-      {{ verify_missing_all | rejectattr('name', 'in', verify_ignore_missing) | list }}
+      {{ verify_missing_all | rejectattr('name', 'in', verify_effective_ignore_missing) | list }}
   when: verify_missing_all is defined
 
 - name: Report checkhealth summary
@@ -113,7 +113,7 @@
       - >-
         Ignored missing entries:
         {{ verify_missing_all | map(attribute='name')
-           | select('in', verify_ignore_missing) | list }}
+           | select('in', verify_effective_ignore_missing) | list }}
   when: verify_entries is defined
 
 - name: Fail when checkhealth reports missing entries

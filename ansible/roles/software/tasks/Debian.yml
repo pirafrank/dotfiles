@@ -1,12 +1,19 @@
 ---
+- name: Compute effective apt packages for workstation profile
+  ansible.builtin.set_fact:
+    software_apt_effective_packages: >-
+      {{ software_apt_packages
+         + (software_apt_desktop_packages
+            if (software_profile_is_desktop | bool) else []) }}
+
 - name: Install selected apt packages
   ansible.builtin.apt:
-    name: "{{ software_apt_packages }}"
+    name: "{{ software_apt_effective_packages }}"
     state: present
     update_cache: true
     cache_valid_time: 3600
   become: true
-  when: software_apt_packages | length > 0
+  when: software_apt_effective_packages | length > 0
 
 - name: Check whether lua5.4 binary exists
   ansible.builtin.stat:

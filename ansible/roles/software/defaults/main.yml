@@ -1,10 +1,13 @@
 ---
 # Software selection and package lists live in inventory/group_vars/all/software.yml.
 software_apt_packages: []
+software_apt_desktop_packages: []
+software_profile_is_desktop: true
 software_install_homebrew: true
 software_brew_taps: []
 software_brew_formulae: []
 software_brew_casks: []
+software_brew_desktop_casks: []
 
 software_pyenv_root: "{{ user_home }}/.pyenv"
 software_jenv_root: "{{ user_home }}/.jenv"
@@ -14,6 +17,11 @@ software_nvm_dir: "{{ user_home }}/.nvm"
 software_rvm_root: "{{ user_home }}/.rvm"
 software_cargo_bin: "{{ user_home }}/.cargo/bin"
 software_gopath: "{{ user_home }}/.golang"
+
+software_brew_default_bin: >-
+  {{ '/opt/homebrew/bin/brew'
+     if ansible_facts['architecture'] == 'arm64'
+     else '/usr/local/bin/brew' }}
 
 software_nvim_install_dir: /opt
 software_nvim_force_update: false

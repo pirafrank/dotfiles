@@ -1,38 +1,47 @@
 ---
-- name: Ensure apt keyrings directory exists
-  ansible.builtin.file:
-    path: /etc/apt/keyrings
-    state: directory
-    mode: "0755"
-  become: true
+- name: Install Visual Studio Code on Debian/Ubuntu
+  when: ansible_facts['os_family'] == 'Debian'
+  block:
+    - name: Ensure apt keyrings directory exists
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+      become: true
 
-- name: Install Microsoft apt repository signing key
-  ansible.builtin.shell: |
-    set -eu
-    curl -fsSL https://packages.microsoft.com/keys/microsoft.asc \
-      | gpg --dearmor --yes -o /etc/apt/keyrings/microsoft.gpg
-  args:
-    creates: /etc/apt/keyrings/microsoft.gpg
-  become: true
+    - name: Install Microsoft apt repository signing key
+      ansible.builtin.shell: |
+        set -eu
+        curl -fsSL https://packages.microsoft.com/keys/microsoft.asc \
+          | gpg --dearmor --yes -o /etc/apt/keyrings/microsoft.gpg
+      args:
+        creates: /etc/apt/keyrings/microsoft.gpg
+      become: true
 
-- name: Resolve Debian architecture for VS Code repository
-  ansible.builtin.set_fact:
-    software_vscode_deb_arch: >-
-      {{ software_vscode_arch_map.get(ansible_facts['architecture'], 'amd64') }}
+    - name: Resolve Debian architecture for VS Code repository
+      ansible.builtin.set_fact:
+        software_vscode_deb_arch: >-
+          {{ software_vscode_arch_map.get(ansible_facts['architecture'], 'amd64') }}
 
-- name: Add VS Code apt repository
-  ansible.builtin.apt_repository:
-    repo: >-
-      deb [arch={{ software_vscode_deb_arch }}
-      signed-by=/etc/apt/keyrings/microsoft.gpg]
-      https://packages.microsoft.com/repos/code stable main
-    filename: vscode
+    - name: Add VS Code apt repository
+      ansible.builtin.apt_repository:
+        repo: >-
+          deb [arch={{ software_vscode_deb_arch }}
+          signed-by=/etc/apt/keyrings/microsoft.gpg]
+          https://packages.microsoft.com/repos/code stable main
+        filename: vscode
+        state: present
+      become: true
+
+    - name: Install Visual Studio Code
+      ansible.builtin.apt:
+        name: code
+        state: present
+        update_cache: true
+      become: true
+
+- name: Install Visual Studio Code on macOS
+  community.general.homebrew_cask:
+    name: visual-studio-code
     state: present
-  become: true
-
-- name: Install Visual Studio Code
-  ansible.builtin.apt:
-    name: code
-    state: present
-    update_cache: true
-  become: true
+  when: ansible_facts['os_family'] == 'Darwin'

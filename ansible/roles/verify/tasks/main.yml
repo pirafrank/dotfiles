@@ -8,3 +8,4 @@
   when:
     - verify_check_fonts | bool
     - software_install_fonts | default(false) | bool
+    - software_profile_is_desktop | default(true) | bool

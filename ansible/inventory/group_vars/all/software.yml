@@ -3,14 +3,20 @@
 # CLI/TUI tools prefer poof (userspace prebuilt GitHub releases); system
 # packages and GUI apps use apt (Debian/Ubuntu) and Homebrew (macOS).
 
+# Workstation profile:
+#   desktop  - CLI/TUI tools + GUI terminals, VS Code, Nerd Fonts, terminal config links
+#   headless - CLI/TUI tools, editors, multiplexers, dotfiles core; no GUI/desktop extras
+workstation_profile: desktop
+software_profile_is_desktop: "{{ workstation_profile == 'desktop' }}"
+
 software_manage_poof: true
 software_install_homebrew: true
-software_install_vscode: true
+software_install_vscode: "{{ software_profile_is_desktop }}"
 software_install_nvim: true
 software_install_docker: true
 software_install_languages: true
 software_install_ai: true
-software_install_fonts: true
+software_install_fonts: "{{ software_profile_is_desktop }}"
 
 software_poof_local_bin_dir: "{{ user_home }}/.local/bin"
 software_poof_executable: "{{ software_poof_local_bin_dir }}/poof"
@@ -67,10 +73,6 @@ software_apt_packages:
   - tmux
   - vim
   - fontconfig
-  # GUI terminals (available in Ubuntu 24.04 / Debian 13 repositories)
-  - alacritty
-  - wezterm
-  - rio
   # Java / Maven
   - openjdk-17-jdk-headless
   - maven
@@ -102,6 +104,13 @@ software_apt_packages:
   - python3-venv
   - python3-apt
   - ca-certificates
+
+# Desktop-only Debian/Ubuntu packages (workstation_profile: desktop).
+# Available in Ubuntu 24.04 / Debian 13 repositories.
+software_apt_desktop_packages:
+  - alacritty
+  - wezterm
+  - rio
 
 # Homebrew formulae (macOS).
 software_brew_taps: []
@@ -147,11 +156,14 @@ software_brew_formulae:
   - libtool
 
 # Homebrew casks (macOS).
-software_brew_casks:
+software_brew_casks: []
+
+# Desktop-only Homebrew casks (workstation_profile: desktop).
+# VS Code is handled separately by the vscode task on both Linux and macOS.
+software_brew_desktop_casks:
   - alacritty
   - wezterm
   - rio
-  - visual-studio-code
 
 # Version manager / language versions.
 software_versions:

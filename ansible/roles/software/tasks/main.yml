@@ -18,11 +18,9 @@
   when: software_install_nvim | bool
   tags: [nvim]
 
-- name: Install VS Code on Debian/Ubuntu
+- name: Install Visual Studio Code
   ansible.builtin.import_tasks: vscode.yml
-  when:
-    - ansible_facts['os_family'] == 'Debian'
-    - software_install_vscode | bool
+  when: software_install_vscode | bool
   tags: [vscode]
 
 - name: Configure Docker Engine on Debian/Ubuntu

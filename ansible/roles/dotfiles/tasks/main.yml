@@ -9,19 +9,33 @@
       adjust the hardcoded paths before applying these configs.
     quiet: true
 
+- name: Compute effective dotfiles directories for workstation profile
+  ansible.builtin.set_fact:
+    dotfiles_effective_directories: >-
+      {{ dotfiles_directories
+         + (dotfiles_desktop_directories
+            if (software_profile_is_desktop | default(true) | bool) else []) }}
+
 - name: Ensure dotfiles config directories exist
   ansible.builtin.file:
     path: "{{ item.path }}"
     state: directory
     mode: "{{ item.mode | default('0755') }}"
-  loop: "{{ dotfiles_directories }}"
+  loop: "{{ dotfiles_effective_directories }}"
   loop_control:
     label: "{{ item.path }}"
+
+- name: Compute enabled dotfiles groups for workstation profile
+  ansible.builtin.set_fact:
+    dotfiles_effective_groups: >-
+      {{ dotfiles_enabled_groups
+         + (dotfiles_desktop_groups
+            if (software_profile_is_desktop | default(true) | bool) else []) }}
 
 - name: Compute selected dotfile links
   ansible.builtin.set_fact:
     dotfiles_selected_links: >-
-      {{ dotfiles_enabled_groups | map('extract', dotfiles_link_groups) | list | flatten }}
+      {{ dotfiles_effective_groups | map('extract', dotfiles_link_groups) | list | flatten }}
 
 - name: Set backup timestamp for dotfiles role
   ansible.builtin.set_fact:

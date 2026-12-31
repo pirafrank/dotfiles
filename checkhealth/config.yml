@@ -24,9 +24,11 @@ commands:
   - hc
   - pi
   - agy
+  - claude
+  - codex
+  - jcode
+  - herdr-app
   - rtk
-  #- codex
-  #- claude
   ### editors ###
   - vim
   - nvim

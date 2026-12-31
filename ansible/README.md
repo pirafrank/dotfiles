@@ -4,6 +4,14 @@ Provision a workstation from this repository: install the selected CLI/TUI
 tools, editors, language runtimes, AI CLIs, GUI terminals, fonts, and link the
 dotfiles configuration into `$HOME` — on Linux (Debian/Ubuntu) and macOS.
 
+Two profiles are supported:
+
+- `desktop` (default): full local workstation, including GUI terminals, VS Code,
+  Nerd Fonts, and terminal config symlinks
+- `headless`: CLI/TUI tools, editors, multiplexers, language toolchains, AI CLIs,
+  Docker, and dotfiles core — no GUI terminals, VS Code, Nerd Fonts, or terminal
+  config symlinks
+
 The Ansible tree is idempotent and keeps the existing `install.sh` /
 `setups/*.sh` scripts as the reference for platform details. Software
 selection follows `~/dotfiles/checkhealth/config.yml`, and the final play runs
@@ -26,6 +34,12 @@ The play performs the full setup in this order:
 2. `software` — poof, apt/Homebrew packages, languages, AI tools, fonts
 3. `dotfiles` — symlink configs, git configuration, shell/TUI extras
 4. `verify` — `checkhealth` report + missing-tool gate + font files check
+
+For a headless Linux/macOS machine, select the headless profile:
+
+```sh
+ansible-playbook site.yml -e workstation_profile=headless
+```
 
 After it finishes, open a new shell (or `exec zsh`) and check:
 
@@ -83,11 +97,12 @@ ansible/
     │       ├── poof.yml           # poof bootstrap + poof packages
     │       ├── Debian.yml         # apt packages + lua symlink
     │       ├── Darwin.yml         # Homebrew formulae/casks
-    │       ├── vscode.yml         # VS Code via Microsoft apt repo
+    │       ├── neovim.yml         # Neovim official release .tar.gz
+    │       ├── vscode.yml         # VS Code apt repo (Linux) / cask (macOS)
     │       ├── docker.yml         # Docker Engine + group/service
     │       ├── languages.yml      # pyenv/jenv/goenv/nvm/rustup/RVM/tfenv
     │       ├── cloud.yml          # wrangler + vercel (npm)
-    │       ├── ai.yml             # hc, pi, agy
+    │       ├── ai.yml             # hc, pi, agy, claude, codex, jcode, herdr-app
     │       ├── fonts.yml          # JetBrainsMono + Meslo Nerd Fonts
     │       └── ...
     ├── dotfiles/
@@ -138,12 +153,12 @@ ansible-playbook playbooks/workstation.yml
 | `poof` | poof bootstrap + `software_poof_packages` |
 | `system` | apt packages (Debian) / Homebrew formulae + casks (macOS) |
 | `nvim` | Neovim official release tarball to `/opt` + `/usr/local/bin/nvim` |
-| `vscode` | VS Code apt repository and install on Debian/Ubuntu |
+| `vscode` | Install VS Code (apt repo on Linux, cask on macOS) |
 | `docker` | Docker Engine installation and user group on Debian/Ubuntu |
 | `languages` | pyenv, jenv, goenv, nvm, rustup + cargo plugins, RVM, tfenv, gopls |
 | `cloud` | wrangler and vercel global npm CLIs |
-| `ai` | `hc`, `pi`, `agy` |
-| `fonts` | JetBrainsMono and Meslo Nerd Fonts |
+| `ai` | `hc`, `pi`, `agy`, `claude`, `codex`, `jcode`, and desktop-only `herdr-app` |
+| `fonts` | JetBrainsMono and Meslo Nerd Fonts (desktop profile by default) |
 | `dotfiles` | Symlinks, backups, git config, shell/TUI extras |
 | `verify` | checkhealth and font verification |
 
@@ -202,7 +217,6 @@ lf, lazydocker, wasmtime, wasmer.
 - shell/CLI basics: `zsh`, `bash`, `git`, `gnupg`, `git-crypt`, `xclip`, `jq`,
   `tar`, `zip`, `unzip`, `rsync`, `curl`, `wget`, `htop`, `atop`,
   `openssh-client`, `mosh`, `lua5.4`, `tmux`, `vim`, `fontconfig`
-- GUI terminals: `alacritty`, `wezterm`, `rio`
 - Java/Maven: `openjdk-17-jdk-headless`, `maven`
 - build dependencies for pyenv/RVM: `build-essential`, `autoconf`, `automake`,
   `bison`, `gawk`, `pkg-config`, `libssl-dev`, `zlib1g-dev`, `libbz2-dev`,
@@ -212,16 +226,22 @@ lf, lazydocker, wasmtime, wasmer.
 - Python for Ansible/tooling: `python3`, `python3-pip`, `python3-venv`,
   `python3-apt`, `ca-certificates`
 
+**Desktop-only Debian/Ubuntu (`software_apt_desktop_packages`)**
+
+- GUI terminals: `alacritty`, `wezterm`, `rio`
+
 On Debian/Ubuntu, if `lua` is not provided by the distribution, the role links
 `~/.local/bin/lua` to `/usr/bin/lua5.4`.
 
-**macOS (`software_brew_formulae` / `software_brew_casks`)**
+**macOS (`software_brew_formulae` / `software_brew_casks` / `software_brew_desktop_casks`)**
 
 - formulae: `zsh`, `bash`, `git`, `gnupg`, `git-crypt`, `xclip`, `jq`, `zip`,
   `unzip`, `rsync`, `curl`, `wget`, `htop`, `atop`, `mosh`, `lua`, `tmux`,
   `vim`, `openssh`, `openjdk@17`, `maven`, `docker`, and the same
   build dependencies used for pyenv/RVM
-- casks: `alacritty`, `wezterm`, `rio`, `visual-studio-code`
+- casks: `software_brew_casks` (always installed, empty by default) and
+  `software_brew_desktop_casks` (`alacritty`, `wezterm`, `rio`; desktop profile
+  only). VS Code is installed by the `vscode` task on both platforms.
 
 Homebrew is searched at `/opt/homebrew/bin/brew` (Apple Silicon) and
 `/usr/local/bin/brew` (Intel), and installed non-interactively if missing and
@@ -237,13 +257,14 @@ Homebrew is searched at `/opt/homebrew/bin/brew` (Apple Silicon) and
   idempotent (skipped when `/opt/.../bin/nvim` exists); set
   `software_nvim_force_update: true` to download and replace with the latest
   release on a rerun.
-- **VS Code**:
+- **VS Code**: controlled by `software_install_vscode` (defaults to desktop
+  profile).
   - Debian/Ubuntu: Microsoft keyring at
     `/etc/apt/keyrings/microsoft.gpg`, repository in
     `/etc/apt/sources.list.d/vscode.list`, package `code`.
   - macOS: Homebrew cask `visual-studio-code`.
-- **Terminals**: `alacritty`, `wezterm`, `rio` plus matching dotfiles config
-  symlinks:
+- **Terminals** (desktop profile only): `alacritty`, `wezterm`, `rio` plus
+  matching dotfiles config symlinks:
   - `~/.config/alacritty/alacritty.toml` → platform-specific dotfiles file
   - `~/.config/wezterm/wezterm.lua`
   - `~/.config/rio/config.toml`
@@ -272,12 +293,27 @@ Node-based cloud CLIs installed globally with npm: `wrangler`, `vercel`.
 
 ### AI tools
 
+Installed in all profiles (desktop and headless):
+
 - `hc` (Herdr Core) — installed with `https://releases.herdr.dev/core/install.sh`
 - `pi` — installed with `https://pi.dev/install.sh` using the nvm default Node
 - `agy` (Antigravity CLI) — installed with
   `https://antigravity.google/cli/install.sh` under a temporary `HOME` so its
   shell-environment setup cannot modify symlinked dotfiles rc files
+- `claude` (Claude Code) — installed with `https://claude.ai/install.sh`
+- `codex` (Codex CLI) — installed with `https://chatgpt.com/codex/install.sh`;
+  uses a temporary `HOME` while keeping `CODEX_HOME`/`CODEX_INSTALL_DIR` real so
+  profile PATH edits cannot modify symlinked dotfiles rc files
+- `jcode` — installed with `https://jcode.sh/install.sh`; uses a temporary
+  `HOME` while keeping `JCODE_HOME`/`JCODE_INSTALL_DIR` real for the same reason
 - `rtk` — installed via poof (`rtk-ai/rtk`)
+
+Desktop profile only:
+
+- `herdr-app` (Herdr desktop app) — installed with
+  `https://releases.herdr.dev/app/install.sh`; not installed in the headless
+  profile and ignored by `checkhealth` verification there. Requires a desktop
+  session/Vulkan on Linux and Apple Silicon on macOS.
 
 ### Docker
 
@@ -288,9 +324,10 @@ Node-based cloud CLIs installed globally with npm: `wrangler`, `vercel`.
   (Docker Desktop, Colima, OrbStack, etc.) is still required to run containers;
   it is intentionally not installed by this playbook.
 
-### Fonts
+### Fonts (desktop profile)
 
-Nerd Fonts are not executables and therefore cannot be verified by
+Nerd Fonts are controlled by `software_install_fonts` (defaults to desktop
+profile). They are not executables and therefore cannot be verified by
 checkhealth:
 
 - `software_nerd_fonts_version: "3.4.0"`
@@ -323,16 +360,17 @@ file names if extraction did not happen.
 
 ### Linked config groups
 
-Controlled by `dotfiles_enabled_groups` in
+Controlled by `dotfiles_enabled_groups` (always) and
+`dotfiles_desktop_groups` (only desktop profile) in
 `roles/dotfiles/defaults/main.yml`:
 
-| Group | Contents |
-| --- | --- |
-| `core` | bash rc/aliases, inputrc, editorconfig, gitignore_global, fzf, gpg, zsh rc files, `.zpreztorc`, `.zsh_user_themes`, `.p10k.zsh` |
-| `editors` | `.vimrc`, `~/.vim/colors`, `~/.config/nvim/init.vim`, `~/.config/nvim/lua` |
-| `multiplexers` | `.tmux.conf`, zellij `config.kdl`, `layouts/`, `themes/` |
-| `tools` | htop, lazygit, lf, yazi, erdtree, wtf, herdr-core config |
-| `terminals` | alacritty, wezterm, rio configs |
+| Group | Profile | Contents |
+| --- | --- | --- |
+| `core` | all | bash rc/aliases, inputrc, editorconfig, gitignore_global, fzf, gpg, zsh rc files, `.zpreztorc`, `.zsh_user_themes`, `.p10k.zsh` |
+| `editors` | all | `.vimrc`, `~/.vim/colors`, `~/.config/nvim/init.vim`, `~/.config/nvim/lua` |
+| `multiplexers` | all | `.tmux.conf`, zellij `config.kdl`, `layouts/`, `themes/` |
+| `tools` | all | htop, lazygit, lf, yazi, erdtree, wtf, herdr-core config |
+| `terminals` | desktop only | alacritty, wezterm, rio configs |
 
 Links for unselected tools (fish, helix, mc, nushell, xplr, gama, television,
 neofetch, herdr TUI, etc.) are not created by Ansible.
@@ -389,6 +427,12 @@ ansible-playbook playbooks/verify.yml -e verify_check_fonts=false
 ansible-playbook playbooks/verify.yml -e verify_require_checkhealth=true
 ```
 
+In the headless profile, verify automatically ignores the desktop-only commands
+`alacritty`, `wezterm`, `rio`, `code`, and `herdr-app` (see
+`verify_headless_ignore_missing` in `roles/verify/defaults/main.yml`).
+User-provided `verify_ignore_missing` entries are merged with that headless
+list.
+
 Other verify variables are in `roles/verify/defaults/main.yml`:
 `verify_enabled`, `verify_checkhealth_bin`, `verify_checkhealth_config`,
 `verify_shell`, `verify_extra_paths`.
@@ -414,31 +458,40 @@ Common switches in `inventory/group_vars/all/software.yml`:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
+| `workstation_profile` | `desktop` | `desktop` or `headless` |
+| `software_profile_is_desktop` | derived | `true` for desktop, `false` for headless |
 | `software_manage_poof` | `true` | Bootstrap poof and install poof packages |
 | `software_install_homebrew` | `true` | Bootstrap Homebrew on macOS when missing |
-| `software_install_vscode` | `true` | Install VS Code (apt repo on Linux, cask on macOS) |
+| `software_install_vscode` | desktop profile | Install VS Code (apt repo on Linux, cask on macOS) |
 | `software_install_nvim` | `true` | Install Neovim from the official `.tar.gz` release |
 | `software_nvim_force_update` | `false` | Re-download latest Neovim and replace `/opt/nvim-*` |
 | `software_install_docker` | `true` | Install Docker Engine on Debian/Ubuntu |
 | `software_install_languages` | `true` | Install language managers/runtimes and cloud npm CLIs |
-| `software_install_ai` | `true` | Install `hc`, `pi`, `agy` |
-| `software_install_fonts` | `true` | Install Nerd Fonts |
-| `dotfiles_enabled_groups` | core/editors/multiplexers/tools/terminals | Which config groups to link |
+| `software_install_ai` | `true` | Install `hc`, `pi`, `agy`, `claude`, `codex`, `jcode`, `rtk`, and desktop `herdr-app` |
+| `software_install_fonts` | desktop profile | Install Nerd Fonts |
+| `software_apt_desktop_packages` | alacritty/wezterm/rio | GUI terminal apt packages (desktop only) |
+| `software_brew_desktop_casks` | alacritty/wezterm/rio | GUI terminal casks (desktop only) |
+| `dotfiles_enabled_groups` | core/editors/multiplexers/tools | Always-linked config groups |
+| `dotfiles_desktop_groups` | terminals | Desktop-profile-only config groups |
 | `dotfiles_install_extras` | `true` | Prezto/zplug/tmux/yazi/zellij/gh extras |
 | `dotfiles_configure_git` | `true` | Run `git/git_config.sh` |
 
 To add a new poof-managed tool, append its GitHub `owner/repo` slug to
-`software_poof_packages`; to add a native package, add it to
-`software_apt_packages` and/or `software_brew_formulae`/`software_brew_casks`.
-Then update `checkhealth/config.yml` if the tool is a command, alias, or
-function you want verified.
+`software_poof_packages`. To add a native package, use `software_apt_packages`
+/ `software_brew_formulae` for all profiles, or
+`software_apt_desktop_packages` / `software_brew_desktop_casks` /
+`software_brew_casks` for profile-specific installs. Then update
+`checkhealth/config.yml` if the tool is a command, alias, or function you want
+verified.
 
 ## Platform notes and troubleshooting
 
 - **Linux support**: Debian/Ubuntu only; the base role fails other OS families
-  with a clear message. GUI terminal apt packages were verified against Ubuntu
-  24.04 repositories; Debian 13 is expected to have them as well. If one is
-  unavailable on older releases, remove it from `software_apt_packages`.
+  with a clear message. GUI terminal apt packages live in
+  `software_apt_desktop_packages` and were verified against Ubuntu 24.04
+  repositories; Debian 13 is expected to have them as well. If one is
+  unavailable on older releases, remove it from `software_apt_desktop_packages`
+  or use the headless profile.
 - **macOS support**: Homebrew formulae/casks only. Homebrew is added to the
   task PATH automatically. The playbook does not install a macOS container
   daemon (Docker Desktop/Colima/OrbStack).

@@ -31,3 +31,55 @@
   args:
     executable: /bin/bash
     creates: "{{ user_home }}/.local/bin/agy"
+
+- name: Install Claude Code CLI
+  ansible.builtin.shell: |
+    set -eu
+    export PATH="{{ user_home }}/.local/bin:$PATH"
+    curl -fsSL https://claude.ai/install.sh | bash
+  args:
+    executable: /bin/bash
+    creates: "{{ user_home }}/.local/bin/claude"
+
+# Use a temporary HOME so the installer's PATH/profile edits cannot touch the
+# symlinked dotfiles shell rc files; state and binary paths stay real.
+- name: Install Codex CLI
+  ansible.builtin.shell: |
+    set -eu
+    tmp_home="$(mktemp -d)"
+    trap 'rm -rf "$tmp_home"' EXIT
+    export HOME="$tmp_home"
+    export XDG_CONFIG_HOME="$tmp_home/.config"
+    export CODEX_HOME="{{ user_home }}/.codex"
+    export CODEX_INSTALL_DIR="{{ user_home }}/.local/bin"
+    export CODEX_NON_INTERACTIVE=1
+    curl -fsSL https://chatgpt.com/codex/install.sh | sh
+  args:
+    executable: /bin/bash
+    creates: "{{ user_home }}/.local/bin/codex"
+
+# Same temporary-HOME trick: jcode appends PATH lines to shell rc files.
+- name: Install jcode CLI
+  ansible.builtin.shell: |
+    set -eu
+    tmp_home="$(mktemp -d)"
+    trap 'rm -rf "$tmp_home"' EXIT
+    export HOME="$tmp_home"
+    export XDG_CONFIG_HOME="$tmp_home/.config"
+    export JCODE_HOME="{{ user_home }}/.jcode"
+    export JCODE_INSTALL_DIR="{{ user_home }}/.local/bin"
+    export JCODE_NO_TELEMETRY=1
+    export JCODE_SKIP_SERVER_RELOAD=1
+    curl -fsSL https://jcode.sh/install.sh | bash
+  args:
+    executable: /bin/bash
+    creates: "{{ user_home }}/.local/bin/jcode"
+
+- name: Install Herdr desktop app (desktop profile)
+  ansible.builtin.shell: |
+    set -eu
+    curl -fsSL https://releases.herdr.dev/app/install.sh | sh
+  args:
+    executable: /bin/bash
+    creates: "{{ user_home }}/.local/bin/herdr-app"
+  when: software_profile_is_desktop | bool
